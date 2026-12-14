@@ -1,0 +1,164 @@
+# awing-web-fe-v2 — STAGING (namespace `pmo`, cung cluster staging voi FE cu).
+#
+# Repo nay chi co FE Next.js standalone (port 3000, user 1001, health
+# /api/health) + BFF goi BE da deploy qua BACKEND_URL. KHONG co Strapi,
+# Postgres, Redis, PVC hay Secret rieng — da bo khoi mau all-staging.yaml
+# cua FE_inventory.
+#
+# TRUOC KHI `kubectl apply -f k8s/all_staging.yaml`:
+# - Image `registry.awing.vn/awing-dev/pmo-web-fe-v2:$BUILD_NUMBER` phai
+#   TON TAI (Jenkins build + push truoc; CI thay $BUILD_NUMBER bang so that).
+#   Build staging can kem: --build-arg NEXT_PUBLIC_APP_ENV=staging
+#   (bien nay inline luc build: robots/metadata/proxy doc de chan index).
+# - Secret `registry-dev-secret` (docker-registry, registry.awing.vn,
+#   namespace pmo) da co san tu FE cu — pod keo image qua secret nay.
+# - cert-manager + ClusterIssuer `letsencrypt-prod` da cai trong cluster.
+# - CAN CHOT HOST: file nay dung home.awifi.vn nhu mau — host nay dang
+#   phuc vu FE cu tren cung cluster/namespace. Apply nguyen van se tranh
+#   Ingress voi FE cu; doi host (vd home-v2.awifi.vn) + DNS truoc khi apply
+#   neu muon chay song song, hoac xac nhan thay the FE cu.
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: pmo
+  labels:
+    app.kubernetes.io/part-of: awing
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: fe-v2-config
+  namespace: pmo
+  labels:
+    app: awing-web-fe-v2
+data:
+  # BE da deploy (staging) — Network pages + BFF /api/data goi qua day.
+  BACKEND_URL: https://api.awifi.vn
+  NODE_ENV: production
+  HOSTNAME: 0.0.0.0
+  PORT: '3000'
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: awing-web-fe-v2
+  namespace: pmo
+  labels:
+    app: awing-web-fe-v2
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      app: awing-web-fe-v2
+  template:
+    metadata:
+      labels:
+        app: awing-web-fe-v2
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+        fsGroup: 1001
+        seccompProfile:
+          type: RuntimeDefault
+      imagePullSecrets:
+      - name: registry-dev-secret
+      containers:
+      - name: frontend
+        image: registry.awing.vn/awing-dev/pmo-web-fe-v2:$BUILD_NUMBER
+        ports:
+        - containerPort: 3000
+          name: http
+        env:
+        - name: BACKEND_URL
+          valueFrom:
+            configMapKeyRef:
+              name: fe-v2-config
+              key: BACKEND_URL
+        - name: NODE_ENV
+          valueFrom:
+            configMapKeyRef:
+              name: fe-v2-config
+              key: NODE_ENV
+        - name: HOSTNAME
+          valueFrom:
+            configMapKeyRef:
+              name: fe-v2-config
+              key: HOSTNAME
+        - name: PORT
+          valueFrom:
+            configMapKeyRef:
+              name: fe-v2-config
+              key: PORT
+        readinessProbe:
+          httpGet:
+            path: /api/health
+            port: 3000
+          initialDelaySeconds: 10
+          periodSeconds: 5
+        livenessProbe:
+          httpGet:
+            path: /api/health
+            port: 3000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        resources:
+          requests:
+            cpu: 250m
+            memory: 512Mi
+          limits:
+            cpu: 500m
+            memory: 1Gi
+        securityContext:
+          runAsNonRoot: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: awing-web-fe-v2
+  namespace: pmo
+  labels:
+    app: awing-web-fe-v2
+spec:
+  type: ClusterIP
+  selector:
+    app: awing-web-fe-v2
+  ports:
+  - name: http
+    port: 3000
+    targetPort: 3000
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: awing-web-fe-v2
+  namespace: pmo
+  labels:
+    app: awing-web-fe-v2
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+spec:
+  ingressClassName: haproxy
+  tls:
+  - hosts:
+    - home.awifi.vn
+    secretName: frontend-v2-tls
+  rules:
+  - host: home.awifi.vn
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: awing-web-fe-v2
+            port:
+              number: 3000

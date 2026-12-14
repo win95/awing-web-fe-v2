@@ -21,6 +21,9 @@ COPY . .
 # Set production build environments
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NODE_ENV=production
+# Inline luc build (robots/metadata/proxy chan index khi staging)
+ARG NEXT_PUBLIC_APP_ENV=production
+ENV NEXT_PUBLIC_APP_ENV=$NEXT_PUBLIC_APP_ENV
 
 # Run build
 RUN npm run build
