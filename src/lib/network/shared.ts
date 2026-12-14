@@ -1,0 +1,266 @@
+import type { Locale } from "@/lib/i18n/config";
+import { formatNumber } from "@/lib/i18n/formatters";
+
+// Shared types + pure helpers for the Network pages (server-rendered, no client state).
+
+export type RegionCode = "Bac" | "Trung" | "Nam";
+export const REGION_CODES: RegionCode[] = ["Bac", "Trung", "Nam"];
+export const REGION_MIEN: Record<RegionCode, string> = {
+  Bac: "Miền Bắc",
+  Trung: "Miền Trung",
+  Nam: "Miền Nam",
+};
+
+export interface AsOf {
+  date: string;
+  updated_at: string;
+  status: string;
+}
+
+export interface Snapshot {
+  asOf: AsOf;
+  window_days: number;
+  from: string;
+  to: string;
+  places: number;
+  places_prev: number | null;
+  partners: number | null;
+  partners_prev: number | null;
+  provinces_covered: number;
+  provinces_total: number;
+  growth_pct: number | null;
+  per_day: number;
+  per_minute: number;
+  views: number;
+}
+
+export interface ProvinceRow {
+  rank: number;
+  province_code: string;
+  province_name: string;
+  region_name: string | null;
+  mien: string;
+  views: number;
+  places: number;
+  partners: number;
+  top_categories: string[] | null;
+}
+
+export interface ProvincesTop {
+  asOf: AsOf;
+  from: string;
+  to: string;
+  provinces: ProvinceRow[];
+}
+
+export interface PartnerRow {
+  rank: number;
+  workspace_id: number;
+  workspace_name: string;
+  workspace_class: string | null;
+  business_category: string | null;
+  views: number;
+  places: number;
+}
+
+export interface PartnersTop {
+  asOf: AsOf;
+  window_days: number;
+  as_of: string;
+  partners: PartnerRow[];
+}
+
+export interface TimeseriesPoint {
+  period: string;
+  value: number;
+  prev_value: number | null;
+  diff_pct: number | null;
+}
+
+export interface Timeseries {
+  asOf: AsOf;
+  metric: string;
+  granularity: string;
+  from: string;
+  to: string;
+  points: TimeseriesPoint[];
+}
+
+export interface CategoryMienRow {
+  business_category: string | null;
+  mien: string | null;
+  places: number;
+}
+
+export interface PlacesByCategoryMien {
+  asOf: AsOf;
+  date: string;
+  rows: CategoryMienRow[];
+}
+
+export function parseRegion(value: string | string[] | undefined): RegionCode | null {
+  return value === "Bac" || value === "Trung" || value === "Nam" ? value : null;
+}
+
+export function parseProvinceCode(value: string | string[] | undefined): string | null {
+  return typeof value === "string" && /^\d{6}$/.test(value) ? value : null;
+}
+
+// Compact number per locale, e.g. vi 36,3 Tr / en 36.3M.
+export function formatCompact(value: number, locale: Locale): string {
+  if (!Number.isFinite(value)) return "0";
+  return formatNumber(value, locale, { notation: "compact", maximumFractionDigits: 1 });
+}
+
+export function formatInt(value: number, locale: Locale): string {
+  return formatNumber(Math.round(value), locale, { maximumFractionDigits: 0 });
+}
+
+// Signed percent with one decimal, e.g. +50,5%.
+export function formatSignedPct(value: number, locale: Locale): string {
+  const sign = value > 0 ? "+" : value < 0 ? "−" : "";
+  const abs = formatNumber(Math.abs(value), locale, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+  return `${sign}${abs}%`;
+}
+
+export function formatPct(value: number, locale: Locale, digits = 1): string {
+  return `${formatNumber(value, locale, {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  })}%`;
+}
+
+// BE dates are YYYY-MM-DD; parse as UTC noon so locale formatting never shifts a day.
+export function formatBeDate(iso: string, locale: Locale): string {
+  const d = new Date(`${iso.slice(0, 10)}T12:00:00Z`);
+  if (Number.isNaN(d.getTime())) return iso;
+  const tag = locale === "vi" ? "vi-VN" : locale === "id" ? "id-ID" : "en-GB";
+  return new Intl.DateTimeFormat(tag, {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(d);
+}
+
+export function formatBeDateShort(iso: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  return match ? `${match[3]}/${match[2]}` : iso;
+}
+
+// Province display name: vi keeps the BE name, other locales drop the Tỉnh/Thành phố prefix.
+export function provinceLabel(name: string, locale: Locale): string {
+  if (locale === "vi") return name;
+  return name.replace(/^(Thành phố|Tỉnh)\s+/u, "");
+}
+
+export function provinceShortName(name: string): string {
+  return name.replace(/^(Thành phố|Tỉnh)\s+/u, "");
+}
+
+// Sequential red scale (tokens.css --chart-seq-*) bucketed on a log scale for skewed reach.
+export const SEQ_COLORS = [
+  "#fce6df",
+  "#f6c4b6",
+  "#e07659",
+  "#cd5440",
+  "#c13732",
+  "#a12721",
+  "#891e16",
+];
+
+export function seqColor(value: number, max: number): string {
+  if (value <= 0 || max <= 0) return SEQ_COLORS[0];
+  const ratio = Math.log10(value + 1) / Math.log10(max + 1);
+  const idx = Math.min(SEQ_COLORS.length - 1, Math.max(0, Math.floor(ratio * SEQ_COLORS.length)));
+  return SEQ_COLORS[idx];
+}
+
+export function seqTextColor(value: number, max: number): string {
+  const color = seqColor(value, max);
+  return color === SEQ_COLORS[0] || color === SEQ_COLORS[1] || color === SEQ_COLORS[2]
+    ? "#63130d"
+    : "#ffffff";
+}
+
+export interface RegionAggregate {
+  code: RegionCode;
+  views: number;
+  places: number;
+  partners: number;
+  provinces: number;
+  sharePct: number;
+}
+
+// Region totals grouped from the 34-province list (same source as the tile map).
+export function aggregateRegions(provinces: ProvinceRow[]): RegionAggregate[] {
+  const totalViews = provinces.reduce((sum, p) => sum + p.views, 0);
+  return REGION_CODES.map((code) => {
+    const rows = provinces.filter((p) => p.mien === REGION_MIEN[code]);
+    const views = rows.reduce((sum, p) => sum + p.views, 0);
+    return {
+      code,
+      views,
+      places: rows.reduce((sum, p) => sum + p.places, 0),
+      partners: rows.reduce((sum, p) => sum + p.partners, 0),
+      provinces: rows.length,
+      sharePct: totalViews > 0 ? (views / totalViews) * 100 : 0,
+    };
+  });
+}
+
+export interface CategoryTotal {
+  category: string;
+  places: number;
+  byMien: Record<RegionCode, number>;
+}
+
+// Category totals from places/by-category-mien; null-category rows stay out of the ranking.
+export function aggregateCategories(rows: CategoryMienRow[]): {
+  categories: CategoryTotal[];
+  classifiedTotal: number;
+  unclassified: number;
+} {
+  const map = new Map<string, CategoryTotal>();
+  let unclassified = 0;
+  for (const row of rows) {
+    if (!row.business_category) {
+      if (row.mien) unclassified += row.places;
+      continue;
+    }
+    if (!row.mien) continue;
+    const entry =
+      map.get(row.business_category) ??
+      ({ category: row.business_category, places: 0, byMien: { Bac: 0, Trung: 0, Nam: 0 } } as CategoryTotal);
+    entry.places += row.places;
+    const code = REGION_CODES.find((c) => REGION_MIEN[c] === row.mien);
+    if (code) entry.byMien[code] += row.places;
+    map.set(row.business_category, entry);
+  }
+  const categories = [...map.values()].sort((a, b) => b.places - a.places);
+  return {
+    categories,
+    classifiedTotal: categories.reduce((sum, c) => sum + c.places, 0),
+    unclassified,
+  };
+}
+
+// Weekend vs weekday lift from daily points with value > 0; null when not computable.
+export function weekendLiftPct(points: TimeseriesPoint[]): number | null {
+  const weekend: number[] = [];
+  const weekday: number[] = [];
+  for (const point of points) {
+    if (point.value <= 0) continue;
+    const day = new Date(`${point.period.slice(0, 10)}T12:00:00Z`).getUTCDay();
+    if (Number.isNaN(day)) continue;
+    (day === 0 || day === 6 ? weekend : weekday).push(point.value);
+  }
+  if (weekend.length < 2 || weekday.length < 2) return null;
+  const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+  const base = avg(weekday);
+  if (base <= 0) return null;
+  return ((avg(weekend) - base) / base) * 100;
+}
