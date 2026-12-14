@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { Badge } from "@/components/ui/Badge";
 import { Section } from "@/components/ui/Section";
 import { CsvDownload } from "@/components/network/CsvDownload";
+import { UnlockButton } from "@/components/lead/LeadDialog";
 import { EmptySection, NetworkSubNav, Panel, PillLink, ReachBar } from "@/components/network/parts";
 import type { Locale } from "@/lib/i18n/config";
 import {
@@ -571,6 +572,7 @@ export default async function NetworkExplorerPage({
             <p className="mt-1 mb-0 text-sm text-[var(--ink-muted)]">{t("explorer.downloadSub")}</p>
           </div>
           <div className="flex flex-wrap gap-2">
+            <UnlockButton source="network-explorer-download" />
             <CsvDownload
               filename="awing-network-provinces.csv"
               label={t("explorer.downloadProvinces")}
