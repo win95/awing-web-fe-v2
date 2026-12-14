@@ -314,36 +314,55 @@ export default async function NetworkOverviewPage({
                     <p className="m-0 text-lg font-extrabold">
                       {provinceLabel(selected.province_name, locale)}
                     </p>
-                    <span className="text-sm font-bold text-[var(--ink-muted)]">
-                      {t("overview.selectedRank", { rank: selected.rank })}
-                    </span>
+                    <Link
+                      href={`${href({ province: null })}#infrastructure`}
+                      className="text-sm text-[var(--ink-muted)] no-underline hover:underline"
+                    >
+                      {t("overview.clearSelection")}
+                    </Link>
                   </div>
-                  <dl className="mt-3 grid grid-cols-3 gap-3 text-sm">
+                  <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-4 text-sm">
                     {[
                       [t("common.reach"), formatCompact(selected.views, locale)],
                       [t("common.places"), formatInt(selected.places, locale)],
-                      [t("common.partners"), formatInt(selected.partners, locale)],
+                      [
+                        t("overview.rankLabel"),
+                        `#${selected.rank} / ${provinces.length}`,
+                      ],
+                      [
+                        t("overview.regionLabel"),
+                        selected.mien === "Miền Bắc"
+                          ? t("common.north")
+                          : selected.mien === "Miền Trung"
+                            ? t("common.central")
+                            : selected.mien === "Miền Nam"
+                              ? t("common.south")
+                              : selected.mien,
+                      ],
                     ].map(([label, value]) => (
                       <div key={label} className="min-w-0">
-                        <dd className="aw-num m-0 text-lg font-extrabold break-words">{value}</dd>
                         <dt className="text-[var(--ink-muted)]">{label}</dt>
+                        <dd className="aw-num m-0 mt-0.5 text-lg font-extrabold break-words">
+                          {value}
+                        </dd>
                       </div>
                     ))}
                   </dl>
-                  <div className="mt-3 flex flex-wrap gap-4 text-sm font-bold">
+                  {selected.top_categories && selected.top_categories.length > 0 && (
+                    <p className="mt-4 mb-0 text-sm text-[var(--ink-muted)]">
+                      {t("overview.mainGroups", {
+                        groups: selected.top_categories.join(" · "),
+                      })}
+                    </p>
+                  )}
+                  <p className="mt-3 mb-0 text-sm font-bold">
                     <Link
                       href={`/${locale}/network/explorer?province=${selected.province_code}`}
                       className="text-[var(--link)] no-underline hover:underline"
                     >
                       {t("overview.viewInExplorer")} →
                     </Link>
-                    <Link
-                      href={`${href({ province: null })}#infrastructure`}
-                      className="text-[var(--ink-muted)] no-underline hover:underline"
-                    >
-                      {t("overview.clearSelection")}
-                    </Link>
-                  </div>
+                  </p>
                 </div>
               ) : (
                 <p className="mt-4 mb-0 rounded-xl bg-[var(--surface-subtle)] p-4 text-sm text-[var(--ink-muted)]">
