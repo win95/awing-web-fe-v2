@@ -1,0 +1,434 @@
+/* AWING Design System 1.3 — Tokens & Product Scopes */
+
+:root {
+  /* Fonts */
+  --font-plus-jakarta: "Plus Jakarta Sans";
+  --font-sans:
+    var(--font-plus-jakarta), "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, sans-serif;
+  --font-be-vietnam-pro: var(--font-sans);
+  --font-inter: var(--font-sans);
+
+  /* Brand & Palette */
+  --red: #c13732;
+  --red-dark: #891e16;
+  --red-light: #e07659;
+  --blue: #1f4db6;
+  --blue-dark: #000099;
+  --grey: #cfcfcf;
+  --black: #000000;
+  --white: #ffffff;
+
+  --red-50: #fef4f2;
+  --red-100: #fce6df;
+  --red-200: #f6c4b6;
+  --red-300: #e07659;
+  --red-400: #cd5440;
+  --red-500: #c13732;
+  --red-600: #a12721;
+  --red-700: #891e16;
+  --red-800: #63130d;
+  --red-900: #420906;
+
+  --blue-50: #f0f5ff;
+  --blue-100: #e0e8f7;
+  --blue-200: #c2d2ef;
+  --blue-300: #98b1e3;
+  --blue-400: #6387d1;
+  --blue-500: #1f4db6;
+  --blue-600: #113fb1;
+  --blue-700: #0026a4;
+  --blue-800: #000099;
+  --blue-900: #000059;
+
+  --neutral-50: #fafafa;
+  --neutral-100: #f2f2f2;
+  --neutral-200: #e3e3e3;
+  --neutral-300: #cfcfcf;
+  --neutral-400: #adadad;
+  --neutral-500: #8c8c8c;
+  --neutral-600: #737373;
+  --neutral-700: #595959;
+  --neutral-800: #3a3a3a;
+  --neutral-900: #1a1a1a;
+
+  --gray-50: #f5f6f8;
+  --gray-200: #e3e5ea;
+  --gray-600: #5b606b;
+  --gray-950: #111318;
+
+  /* Semantic Surfaces & Ink */
+  --surface: #ffffff;
+  --surface-subtle: #f5f6f8;
+  --ink: #111318;
+  --ink-muted: #5b606b;
+  --border: #e3e5ea;
+  --border-strong: #8c8c8c;
+  --accent: #c13732;
+  --accent-hover: #891e16;
+  --accent-subtle: #fef4f2;
+  --on-accent: #ffffff;
+  --link: #c13732;
+  --focus-ring: #1f4db6;
+
+  --status-success: #15803d;
+  --status-success-bg: #ecfdf3;
+  --status-warning: #b45309;
+  --status-warning-bg: #fff7e6;
+  --status-error: #be123c;
+  --status-error-bg: #fff1f3;
+  --status-info: #1f4db6;
+  --status-info-bg: #f0f5ff;
+
+  /* Chart Palettes */
+  --chart-1: #c13732;
+  --chart-2: #1f4db6;
+  --chart-3: #14a38b;
+  --chart-4: #f08a24;
+  --chart-5: #7a5bd6;
+  --chart-6: #3a9e3a;
+  --chart-7: #d04fa0;
+  --chart-8: #c49200;
+
+  --chart-product-location: #e31e24;
+  --chart-product-network: #0f57ee;
+  --chart-product-retail: #f36c02;
+  --chart-product-insight: #10ad5e;
+  --chart-product-adsmanager: #703fbc;
+  --chart-product-measurement: #d9a800;
+
+  --chart-seq-1: #fce6df;
+  --chart-seq-2: #f6c4b6;
+  --chart-seq-3: #e07659;
+  --chart-seq-4: #cd5440;
+  --chart-seq-5: #c13732;
+  --chart-seq-6: #a12721;
+  --chart-seq-7: #891e16;
+
+  --chart-div-neg-3: #000099;
+  --chart-div-neg-2: #1f4db6;
+  --chart-div-neg-1: #98b1e3;
+  --chart-div-mid: #e3e3e3;
+  --chart-div-pos-1: #e07659;
+  --chart-div-pos-2: #c13732;
+  --chart-div-pos-3: #891e16;
+
+  --chart-surface: #ffffff;
+  --chart-grid: #e3e3e3;
+  --chart-axis: #adadad;
+  --chart-muted: #cfcfcf;
+
+  /* Map Tokens */
+  --map-land: #f2f2f2;
+  --map-water: #e0e8f7;
+  --map-road: #ffffff;
+  --map-boundary: #adadad;
+  --map-venue: #c13732;
+  --map-venue-selected: #891e16;
+  --map-coverage: rgba(193, 55, 50, 0.16);
+
+  /* Image Treatments */
+  --image-scrim: rgba(0, 0, 0, 0.62);
+  --image-tint-red: rgba(137, 30, 22, 0.78);
+  --image-duotone-shadow: #891e16;
+  --image-placeholder: #f2f2f2;
+
+  /* 6 Official AWING Product Themes */
+  --product-location: #e31e24;
+  --product-location-dark: #b30a15;
+  --product-location-light: #ffefed;
+  --product-location-combo: #0f57ee;
+  --product-location-text: #b30a15;
+  --product-location-subtle: #ffefed;
+
+  --product-retail: #f36c02;
+  --product-retail-dark: #953f01;
+  --product-retail-light: #fff0e9;
+  --product-retail-combo: #0f57ee;
+  --product-retail-text: #953f01;
+  --product-retail-subtle: #fff0e9;
+
+  --product-measurement: #f5c400;
+  --product-measurement-dark: #6d5604;
+  --product-measurement-light: #fbf3dd;
+  --product-measurement-combo: #703fbc;
+  --product-measurement-text: #6d5604;
+  --product-measurement-subtle: #fbf3dd;
+
+  --product-insight: #10ad5e;
+  --product-insight-dark: #036735;
+  --product-insight-light: #e5faea;
+  --product-insight-combo: #e5408a;
+  --product-insight-text: #036735;
+  --product-insight-subtle: #e5faea;
+
+  --product-network: #0f57ee;
+  --product-network-dark: #0249da;
+  --product-network-light: #eef4ff;
+  --product-network-combo: #f36c02;
+  --product-network-text: #0249da;
+  --product-network-subtle: #eef4ff;
+
+  --product-adsmanager: #703fbc;
+  --product-adsmanager-dark: #6d3cb9;
+  --product-adsmanager-light: #f4f1ff;
+  --product-adsmanager-combo: #f5c400;
+  --product-adsmanager-text: #6d3cb9;
+  --product-adsmanager-subtle: #f4f1ff;
+
+  /* Default Active Product Scope */
+  --product: var(--red);
+  --product-text: var(--link);
+  --product-subtle: var(--accent-subtle);
+  --product-strong: var(--red-dark);
+  --on-product: var(--white);
+
+  /* Controls */
+  --button-primary-bg: #c13732;
+  --button-primary-bg-hover: #891e16;
+  --button-primary-text: #ffffff;
+  --button-secondary-border: #8c8c8c;
+  --input-bg: #ffffff;
+  --input-border: #8c8c8c;
+  --input-border-error: #be123c;
+  --nav-active-bg: #fef4f2;
+  --table-header-bg: #f5f6f8;
+  --table-row-hover: #fafafa;
+  --overlay-backdrop: rgba(0, 0, 0, 0.5);
+  --header-bg: #ffffff;
+  --header-border: #e3e5ea;
+  --footer-bg: #f5f6f8;
+  --locked-scrim: rgba(255, 255, 255, 0.72);
+  --sticky-cta-bg: #ffffff;
+  --toast-bg: #111318;
+  --toast-text: #ffffff;
+
+  /* Spacing & Sizing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+  --space-24: 96px;
+
+  --radius-none: 0;
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  --logo-min-wordmark: 70px;
+  --logo-min-symbol: 13px;
+  --icon-grid: 24px;
+  --logo-flat-below-wordmark: 120px;
+  --logo-flat-below-symbol: 32px;
+
+  --container-max: 1280px;
+  --grid-columns-sm: 4;
+  --grid-columns-md: 8;
+  --grid-columns-lg: 12;
+  --grid-gutter-sm: 16px;
+  --grid-gutter-lg: 24px;
+  --grid-margin-sm: 16px;
+  --grid-margin-md: 32px;
+  --header-height: 72px;
+  --header-height-mobile: 56px;
+  --tap-target: 44px;
+
+  /* Motion */
+  --duration-instant: 100ms;
+  --duration-fast: 160ms;
+  --duration-base: 240ms;
+  --duration-slow: 400ms;
+  --duration-brand: 800ms;
+  --duration-drift: 12000ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-enter: cubic-bezier(0, 0, 0.2, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --ease-ribbon: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* Brand Gradients */
+  --gradient-red: linear-gradient(to bottom right, #c13732 0%, #891e16 100%);
+  --gradient-blue: linear-gradient(to bottom right, #1f4db6 0%, #000099 100%);
+  --gradient-red-soft: linear-gradient(to right, #e07659 0%, #891e16 100%);
+  --gradient-white: linear-gradient(to bottom, #ffffff 0%, #cfcfcf 100%);
+
+  --ratio-hero: 16 / 9;
+  --ratio-landscape: 3 / 2;
+  --ratio-square: 1 / 1;
+  --ratio-portrait: 4 / 5;
+  --ratio-story: 9 / 16;
+
+  /* Backward-compatible Tailwind & Foundation Aliases */
+  --background: var(--surface);
+  --foreground: var(--ink);
+  --surface-muted: var(--surface-subtle);
+  --surface-elevated: #ffffff;
+  --border-muted: var(--gray-50);
+  --text-primary: var(--ink);
+  --text-muted: var(--ink-muted);
+  --accent-data: var(--blue);
+  --accent-data-glow: rgba(31, 77, 182, 0.15);
+  --accent-data-dark: var(--blue-dark);
+  --ring: var(--focus-ring);
+
+  --color-neutral-50: var(--neutral-50);
+  --color-neutral-100: var(--neutral-100);
+  --color-neutral-200: var(--neutral-200);
+  --color-neutral-300: var(--neutral-300);
+  --color-neutral-400: var(--neutral-400);
+  --color-neutral-500: var(--neutral-500);
+  --color-neutral-600: var(--neutral-600);
+  --color-neutral-700: var(--neutral-700);
+  --color-neutral-800: var(--neutral-800);
+  --color-neutral-900: var(--neutral-900);
+  --color-neutral-950: var(--gray-950);
+
+  --color-cta-primary: var(--accent);
+  --color-cta-hover: var(--accent-hover);
+  --color-cta-active: var(--red-800);
+  --color-cta-light: var(--red-100);
+  --color-cta-subtle: var(--red-50);
+
+  --prod-1-primary: var(--product-location);
+  --prod-1-dark: var(--product-location-dark);
+  --prod-1-light: var(--product-location-subtle);
+  --prod-2-primary: var(--product-retail);
+  --prod-2-dark: var(--product-retail-dark);
+  --prod-2-light: var(--product-retail-subtle);
+  --prod-3-primary: var(--product-measurement);
+  --prod-3-dark: var(--product-measurement-dark);
+  --prod-3-light: var(--product-measurement-subtle);
+  --prod-4-primary: var(--product-insight);
+  --prod-4-dark: var(--product-insight-dark);
+  --prod-4-light: var(--product-insight-subtle);
+  --prod-5-primary: var(--product-network);
+  --prod-5-dark: var(--product-network-dark);
+  --prod-5-light: var(--product-network-subtle);
+  --prod-6-primary: var(--product-adsmanager);
+  --prod-6-dark: var(--product-adsmanager-dark);
+  --prod-6-light: var(--product-adsmanager-subtle);
+}
+
+/* Product Theme Scopes (with WCAG AA --on-product contrast) */
+[data-product="location"],
+[data-product="prod-1"] {
+  --product: var(--product-location);
+  --product-text: var(--product-location-text);
+  --product-subtle: var(--product-location-subtle);
+  --product-strong: var(--product-location-dark);
+  --on-product: var(--white);
+}
+
+[data-product="retail"],
+[data-product="prod-2"] {
+  --product: var(--product-retail);
+  --product-text: var(--product-retail-text);
+  --product-subtle: var(--product-retail-subtle);
+  --product-strong: var(--product-retail-dark);
+  --on-product: var(--gray-950);
+}
+
+[data-product="measurement"],
+[data-product="prod-3"] {
+  --product: var(--product-measurement);
+  --product-text: var(--product-measurement-text);
+  --product-subtle: var(--product-measurement-subtle);
+  --product-strong: var(--product-measurement-dark);
+  --on-product: var(--gray-950);
+}
+
+[data-product="insight"],
+[data-product="prod-4"] {
+  --product: var(--product-insight);
+  --product-text: var(--product-insight-text);
+  --product-subtle: var(--product-insight-subtle);
+  --product-strong: var(--product-insight-dark);
+  --on-product: var(--gray-950);
+}
+
+[data-product="network"],
+[data-product="prod-5"] {
+  --product: var(--product-network);
+  --product-text: var(--product-network-text);
+  --product-subtle: var(--product-network-subtle);
+  --product-strong: var(--product-network-dark);
+  --on-product: var(--white);
+}
+
+[data-product="adsmanager"],
+[data-product="prod-6"] {
+  --product: var(--product-adsmanager);
+  --product-text: var(--product-adsmanager-text);
+  --product-subtle: var(--product-adsmanager-subtle);
+  --product-strong: var(--product-adsmanager-dark);
+  --on-product: var(--white);
+}
+
+/* Dark Theme */
+[data-theme="dark"],
+.theme-data-dark,
+[data-theme="data-dark"] {
+  --surface: #111318;
+  --surface-subtle: #1a1d24;
+  --surface-elevated: #222631;
+  --background: var(--surface);
+  --foreground: #ffffff;
+  --text-primary: #ffffff;
+  --text-muted: #b0b5bf;
+  --ink: #ffffff;
+  --ink-muted: #cfcfcf;
+  --border: #3a3a3a;
+  --border-muted: #1a1d24;
+  --accent-subtle: #420906;
+  --link: #e07659;
+  --focus-ring: #ffffff;
+  --status-success: #4ade80;
+  --status-success-bg: #0b2a17;
+  --status-warning: #fbbf24;
+  --status-warning-bg: #2e1f05;
+  --status-error: #fb7185;
+  --status-error-bg: #330a14;
+  --status-info: #8fb0f5;
+  --status-info-bg: #0b1a3d;
+  --chart-surface: #111318;
+  --chart-grid: #2d323e;
+  --chart-axis: #595959;
+  --map-land: #1a1d24;
+  --map-water: #0b1a3d;
+  --map-road: #3a3a3a;
+  --map-boundary: #595959;
+  --locked-scrim: rgba(17, 19, 24, 0.72);
+  --sticky-cta-bg: #111318;
+  --toast-bg: #ffffff;
+  --toast-text: #111318;
+}
+
+.tabular-nums,
+.aw-num {
+  font-variant-numeric: tabular-nums;
+  -moz-font-feature-settings: "tnum";
+  -webkit-font-feature-settings: "tnum";
+  font-feature-settings: "tnum" 1;
+}
+
+.container-1280,
+.aw-container {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(var(--container-max) + 2 * var(--grid-margin-md));
+  margin-inline: auto;
+  padding-inline: var(--grid-margin-md);
+}
+
+@media (max-width: 767px) {
+  .container-1280,
+  .aw-container {
+    padding-inline: var(--grid-margin-sm);
+  }
+}

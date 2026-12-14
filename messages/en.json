@@ -1,0 +1,54 @@
+{
+  "common": {
+    "siteName": "AWING",
+    "siteDescription": "Real Places. Real People. Real Impact. Location-Based Marketing & Retail Media intelligence across Asia.",
+    "language": "Language",
+    "market": "Market",
+    "switchLanguage": "Switch Language",
+    "viewDetails": "View Details",
+    "learnMore": "Learn More",
+    "getStarted": "Get Started",
+    "contactSales": "Talk to us",
+    "downloadReport": "Download Report",
+    "unlockAccess": "Unlock Full Access",
+    "updatedAt": "Updated at {date}",
+    "loading": "Loading data...",
+    "search": "Search products, case studies, provinces...",
+    "readMore": "Read more"
+  },
+  "nav": {
+    "home": "Home",
+    "products": "Products & Solutions",
+    "solutions": "Solutions",
+    "network": "Network",
+    "resources": "Resources",
+    "data": "Network Overview",
+    "news": "Newsroom",
+    "about": "Who is",
+    "contact": "Contact"
+  },
+  "banner": {
+    "suggestionTitle": "Are you located in {market}?",
+    "suggestionDesc": "Would you like to browse our dedicated {market} English portal?",
+    "switchBtn": "Switch now",
+    "dismissBtn": "Stay here"
+  },
+  "lead": {
+    "title": "Plan your campaign & unlock industry benchmarks",
+    "description": "Leave 4 essential details to receive a tailored venue plan and unlock deeper Network Explorer cuts.",
+    "fullName": "Full Name",
+    "email": "Work Email",
+    "phone": "Phone Number",
+    "company": "Company Name",
+    "submit": "Submit & Unlock",
+    "success": "Thank you! Your request has been verified.",
+    "privacy": "Protected under ISO/IEC 27001 standards."
+  },
+  "errors": {
+    "notFoundTitle": "404 - Page Not Found",
+    "notFoundDesc": "The requested URL does not exist or has been relocated.",
+    "serverErrorTitle": "500 - Internal Server Error",
+    "serverErrorDesc": "A temporary service interruption occurred. Please try again in a few moments.",
+    "backHome": "Back to Home"
+  }
+}

@@ -1,0 +1,24 @@
+import React from "react";
+import { cn } from "@/lib/utils";
+
+export interface DividerProps extends React.HTMLAttributes<HTMLDivElement> {
+  orientation?: "horizontal" | "vertical";
+}
+
+/**
+ * Hairline divider aligned with Figma Layout/Divider (Horizontal, Vertical).
+ */
+export function Divider({ orientation = "horizontal", className, ...props }: DividerProps) {
+  return (
+    <div
+      role="separator"
+      aria-orientation={orientation}
+      className={cn(
+        "shrink-0 bg-[var(--border)]",
+        orientation === "horizontal" ? "h-px w-full" : "min-h-[24px] w-px self-stretch",
+        className
+      )}
+      {...props}
+    />
+  );
+}

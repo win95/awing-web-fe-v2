@@ -1,0 +1,54 @@
+{
+  "common": {
+    "siteName": "AWING",
+    "siteDescription": "Real Places. Real People. Real Impact. Nền tảng truyền thông theo địa điểm & Retail Media hàng đầu khu vực.",
+    "language": "Ngôn ngữ",
+    "market": "Thị trường",
+    "switchLanguage": "Chuyển ngôn ngữ",
+    "viewDetails": "Xem chi tiết",
+    "learnMore": "Tìm hiểu thêm",
+    "getStarted": "Bắt đầu ngay",
+    "contactSales": "Liên hệ tư vấn",
+    "downloadReport": "Tải báo cáo",
+    "unlockAccess": "Mở khóa toàn bộ dữ liệu",
+    "updatedAt": "Cập nhật lúc {date}",
+    "loading": "Đang tải dữ liệu...",
+    "search": "Tìm kiếm sản phẩm, báo cáo, tỉnh thành...",
+    "readMore": "Đọc tiếp"
+  },
+  "nav": {
+    "home": "Trang chủ",
+    "products": "Sản phẩm & Giải pháp",
+    "solutions": "Giải pháp",
+    "network": "Network",
+    "resources": "Tài nguyên",
+    "data": "Network Overview",
+    "news": "Newsroom",
+    "about": "Về AWING",
+    "contact": "Liên hệ"
+  },
+  "banner": {
+    "suggestionTitle": "Bạn đang ở {market}?",
+    "suggestionDesc": "Bạn có muốn chuyển sang phiên bản tiếng Việt dành riêng cho thị trường {market}?",
+    "switchBtn": "Chuyển ngay",
+    "dismissBtn": "Giữ nguyên"
+  },
+  "lead": {
+    "title": "Đăng ký tư vấn & mở khóa dữ liệu chuyên sâu",
+    "description": "Điền 4 thông tin cơ bản để đội ngũ AWING gửi kế hoạch truyền thông và mở khóa báo cáo theo ngành.",
+    "fullName": "Họ và tên",
+    "email": "Email công việc",
+    "phone": "Số điện thoại",
+    "company": "Tên doanh nghiệp",
+    "submit": "Gửi yêu cầu & Mở khóa",
+    "success": "Cảm ơn bạn! Yêu cầu của bạn đã được ghi nhận.",
+    "privacy": "Bảo mật thông tin chuẩn ISO/IEC 27001."
+  },
+  "errors": {
+    "notFoundTitle": "404 - Không tìm thấy trang",
+    "notFoundDesc": "Đường dẫn bạn yêu cầu không tồn tại hoặc đã được chuyển dời.",
+    "serverErrorTitle": "500 - Lỗi máy chủ nội bộ",
+    "serverErrorDesc": "Hệ thống đang gặp sự cố tạm thời. Vui lòng thử lại sau giây lát.",
+    "backHome": "Về trang chủ"
+  }
+}

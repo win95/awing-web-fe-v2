@@ -1,0 +1,54 @@
+{
+  "common": {
+    "siteName": "AWING",
+    "siteDescription": "Real Places. Real People. Real Impact. Platform Location-Based Marketing & Retail Media.",
+    "language": "Bahasa",
+    "market": "Pasar",
+    "switchLanguage": "Ganti Bahasa",
+    "viewDetails": "Lihat Detail",
+    "learnMore": "Pelajari Lebih Lanjut",
+    "getStarted": "Mulai Sekarang",
+    "contactSales": "Hubungi Kami",
+    "downloadReport": "Unduh Laporan",
+    "unlockAccess": "Buka Akses Penuh",
+    "updatedAt": "Diperbarui pada {date}",
+    "loading": "Memuat data...",
+    "search": "Cari produk, studi kasus, data jaringan...",
+    "readMore": "Baca selengkapnya"
+  },
+  "nav": {
+    "home": "Beranda",
+    "products": "Produk & Solusi",
+    "solutions": "Solusi",
+    "network": "Network",
+    "resources": "Sumber Daya",
+    "data": "Ringkasan Jaringan",
+    "news": "Newsroom",
+    "about": "Tentang AWING",
+    "contact": "Kontak"
+  },
+  "banner": {
+    "suggestionTitle": "Apakah Anda berada di {market}?",
+    "suggestionDesc": "Apakah Anda ingin beralih ke portal PT AWING Indonesia?",
+    "switchBtn": "Beralih sekarang",
+    "dismissBtn": "Tetap di sini"
+  },
+  "lead": {
+    "title": "Dapatkan Rencana Kampanye & Akses Data Jaringan",
+    "description": "Isi detail kontak kerja untuk menerima rencana titik lokasi dan membuka data industri lebih mendalam.",
+    "fullName": "Nama Lengkap",
+    "email": "Email Perusahaan",
+    "phone": "Nomor Telepon",
+    "company": "Nama Perusahaan",
+    "submit": "Kirim Permintaan",
+    "success": "Terima kasih! Permintaan Anda telah tercatat.",
+    "privacy": "Dilindungi standar keamanan ISO/IEC 27001."
+  },
+  "errors": {
+    "notFoundTitle": "404 - Halaman Tidak Ditemukan",
+    "notFoundDesc": "Tautan yang Anda tuju tidak tersedia atau telah dipindahkan.",
+    "serverErrorTitle": "500 - Kesalahan Server Internal",
+    "serverErrorDesc": "Terjadi gangguan sistem sementara. Silakan coba sesaat lagi.",
+    "backHome": "Kembali ke Beranda"
+  }
+}

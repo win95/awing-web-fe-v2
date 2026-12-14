@@ -1,0 +1,117 @@
+@import "tailwindcss";
+@import "./tokens.css";
+@import "./awing-ds.css";
+
+@theme {
+  /* Breakpoints: 360px, 768px, 1024px, 1440px */
+  --breakpoint-xs: 360px;
+  --breakpoint-sm: 640px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1200px;
+  --breakpoint-2xl: 1440px;
+
+  /* Font Families */
+  --font-plus-jakarta: var(--font-plus-jakarta);
+  --font-be-vietnam-pro: var(--font-plus-jakarta);
+  --font-inter: var(--font-plus-jakarta);
+  --font-sans: var(--font-plus-jakarta), "Plus Jakarta Sans", sans-serif;
+
+  /* Semantic Surface & Theme Colors */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-surface-muted: var(--surface-muted);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-border-muted: var(--border-muted);
+  --color-text-primary: var(--text-primary);
+  --color-text-muted: var(--text-muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-subtle: var(--accent-subtle);
+  --color-accent-data: var(--accent-data);
+  --color-accent-data-dark: var(--accent-data-dark);
+
+  /* Brand & Neutrals */
+  --color-neutral-50: var(--neutral-50);
+  --color-neutral-100: var(--neutral-100);
+  --color-neutral-200: var(--neutral-200);
+  --color-neutral-300: var(--neutral-300);
+  --color-neutral-400: var(--neutral-400);
+  --color-neutral-500: var(--neutral-500);
+  --color-neutral-600: var(--neutral-600);
+  --color-neutral-700: var(--neutral-700);
+  --color-neutral-800: var(--neutral-800);
+  --color-neutral-900: var(--neutral-900);
+  --color-neutral-950: var(--gray-950);
+
+  /* CTA */
+  --color-cta: var(--color-cta-primary);
+  --color-cta-hover: var(--color-cta-hover);
+  --color-cta-active: var(--color-cta-active);
+  --color-cta-light: var(--color-cta-light);
+  --color-cta-subtle: var(--color-cta-subtle);
+
+  /* 6 Products (DS 1.3 + Legacy Aliases) */
+  --color-prod-1-primary: var(--prod-1-primary);
+  --color-prod-1-dark: var(--prod-1-dark);
+  --color-prod-1-light: var(--prod-1-light);
+
+  --color-prod-2-primary: var(--prod-2-primary);
+  --color-prod-2-dark: var(--prod-2-dark);
+  --color-prod-2-light: var(--prod-2-light);
+
+  --color-prod-3-primary: var(--prod-3-primary);
+  --color-prod-3-dark: var(--prod-3-dark);
+  --color-prod-3-light: var(--prod-3-light);
+
+  --color-prod-4-primary: var(--prod-4-primary);
+  --color-prod-4-dark: var(--prod-4-dark);
+  --color-prod-4-light: var(--prod-4-light);
+
+  --color-prod-5-primary: var(--prod-5-primary);
+  --color-prod-5-dark: var(--prod-5-dark);
+  --color-prod-5-light: var(--prod-5-light);
+
+  --color-prod-6-primary: var(--prod-6-primary);
+  --color-prod-6-dark: var(--prod-6-dark);
+  --color-prod-6-light: var(--prod-6-light);
+
+  /* Spacing (strict multiples of 8px) */
+  --spacing-2: 0.5rem; /* 8px */
+  --spacing-4: 1rem; /* 16px */
+  --spacing-6: 1.5rem; /* 24px */
+  --spacing-8: 2rem; /* 32px */
+  --spacing-10: 2.5rem; /* 40px */
+  --spacing-12: 3rem; /* 48px */
+  --spacing-14: 3.5rem; /* 56px */
+  --spacing-16: 4rem; /* 64px */
+  --spacing-20: 5rem; /* 80px */
+  --spacing-24: 6rem; /* 96px */
+  --spacing-32: 8rem; /* 128px */
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  margin: 0;
+  padding: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
