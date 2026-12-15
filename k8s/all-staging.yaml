@@ -1,4 +1,4 @@
-# awing-web-fe-v2 — STAGING (namespace `pmo`, cung cluster staging voi FE cu).
+# awing-web-fe — STAGING (namespace `pmo`, cung cluster staging voi FE cu).
 #
 # Repo nay chi co FE Next.js standalone (port 3000, user 1001, health
 # /api/health) + BFF goi BE da deploy qua BACKEND_URL. KHONG co Strapi,
@@ -21,7 +21,7 @@
 #      (Ingress v2 tao cung namespace pmo; cung
 #      host tren haproxy van tranh nhau.)
 #         kubectl apply -f k8s/all-staging.yaml
-#   2. Kiem tra pod awing-web-fe-v2 Ready + mo https://home.awifi.vn/vi/network
+#   2. Kiem tra pod awing-web-fe Ready + mo https://home.awifi.vn/vi/network
 #   3. Rollback: apply lai Ingress cu tu bundle FE_inventory
 #      (k8s/all-staging.yaml) — Deployment frontend/strapi cu giu nguyen
 #      trong cluster toi khi v2 on dinh moi xoa.
@@ -36,10 +36,10 @@ metadata:
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: fe-v2-config
+  name: fe-config
   namespace: pmo
   labels:
-    app: awing-web-fe-v2
+    app: awing-web-fe
 data:
   # BE da deploy (staging) — Network pages + BFF /api/data goi qua day.
   BACKEND_URL: https://api.awifi.vn
@@ -50,21 +50,21 @@ data:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: awing-web-fe-v2
+  name: awing-web-fe
   namespace: pmo
   labels:
-    app: awing-web-fe-v2
+    app: awing-web-fe
 spec:
   replicas: 1
   strategy:
     type: RollingUpdate
   selector:
     matchLabels:
-      app: awing-web-fe-v2
+      app: awing-web-fe
   template:
     metadata:
       labels:
-        app: awing-web-fe-v2
+        app: awing-web-fe
     spec:
       securityContext:
         runAsNonRoot: true
@@ -85,22 +85,22 @@ spec:
         - name: BACKEND_URL
           valueFrom:
             configMapKeyRef:
-              name: fe-v2-config
+              name: fe-config
               key: BACKEND_URL
         - name: NODE_ENV
           valueFrom:
             configMapKeyRef:
-              name: fe-v2-config
+              name: fe-config
               key: NODE_ENV
         - name: HOSTNAME
           valueFrom:
             configMapKeyRef:
-              name: fe-v2-config
+              name: fe-config
               key: HOSTNAME
         - name: PORT
           valueFrom:
             configMapKeyRef:
-              name: fe-v2-config
+              name: fe-config
               key: PORT
         readinessProbe:
           httpGet:
@@ -131,14 +131,14 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: awing-web-fe-v2
+  name: awing-web-fe
   namespace: pmo
   labels:
-    app: awing-web-fe-v2
+    app: awing-web-fe
 spec:
   type: ClusterIP
   selector:
-    app: awing-web-fe-v2
+    app: awing-web-fe
   ports:
   - name: http
     port: 3000
@@ -147,10 +147,10 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: awing-web-fe-v2
+  name: awing-web-fe
   namespace: pmo
   labels:
-    app: awing-web-fe-v2
+    app: awing-web-fe
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt-prod
 spec:
@@ -158,7 +158,7 @@ spec:
   tls:
   - hosts:
     - home.awifi.vn
-    secretName: frontend-v2-tls
+    secretName: frontend-tls
   rules:
   - host: home.awifi.vn
     http:
@@ -167,6 +167,6 @@ spec:
         pathType: Prefix
         backend:
           service:
-            name: awing-web-fe-v2
+            name: awing-web-fe
             port:
               number: 3000
