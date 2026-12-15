@@ -24,6 +24,8 @@ ENV NODE_ENV=production
 # Inline luc build (robots/metadata/proxy chan index khi staging)
 ARG NEXT_PUBLIC_APP_ENV=production
 ENV NEXT_PUBLIC_APP_ENV=$NEXT_PUBLIC_APP_ENV
+ARG NEXT_PUBLIC_STRAPI_URL=https://cms.awifi.vn
+ENV NEXT_PUBLIC_STRAPI_URL=$NEXT_PUBLIC_STRAPI_URL
 
 # Run build
 RUN npm run build

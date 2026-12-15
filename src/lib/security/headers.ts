@@ -33,7 +33,7 @@ export function buildSecurityHeaders({
     "font-src 'self' https://fonts.gstatic.com data:",
     "img-src 'self' data: blob: https: https://*.strapi.io",
     "media-src 'self' https: data:",
-    "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://*.strapi.io https://*.aw.vn",
+    "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://*.strapi.io https://*.aw.vn https://*.awifi.vn",
     "frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com https://player.vimeo.com",
     "frame-ancestors 'none'",
     "base-uri 'self'",

@@ -43,6 +43,9 @@ metadata:
 data:
   # BE da deploy (staging) — Network pages + BFF /api/data goi qua day.
   BACKEND_URL: https://api.awifi.vn
+  # BE Strapi CMS (awing-web-be-v2) — service noi bo cung namespace pmo.
+  STRAPI_INTERNAL_URL: http://strapi:1337
+  NEXT_PUBLIC_STRAPI_URL: https://cms.awifi.vn
   NODE_ENV: production
   HOSTNAME: 0.0.0.0
   PORT: '3000'
@@ -87,6 +90,16 @@ spec:
             configMapKeyRef:
               name: fe-config
               key: BACKEND_URL
+        - name: STRAPI_INTERNAL_URL
+          valueFrom:
+            configMapKeyRef:
+              name: fe-config
+              key: STRAPI_INTERNAL_URL
+        - name: NEXT_PUBLIC_STRAPI_URL
+          valueFrom:
+            configMapKeyRef:
+              name: fe-config
+              key: NEXT_PUBLIC_STRAPI_URL
         - name: NODE_ENV
           valueFrom:
             configMapKeyRef:
