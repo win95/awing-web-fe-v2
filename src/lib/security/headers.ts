@@ -26,6 +26,16 @@ export function buildSecurityHeaders({
   isStagingOrDev,
   cspReportOnly = false,
 }: SecurityHeadersConfig): Record<string, string> {
+  // service call: Strapi origin from env, never hardcoded
+  const strapiOrigin = (() => {
+    try {
+      return process.env.NEXT_PUBLIC_STRAPI_URL
+        ? new URL(process.env.NEXT_PUBLIC_STRAPI_URL).origin
+        : "";
+    } catch {
+      return "";
+    }
+  })();
   const cspDirectives = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https: ${isStagingOrDev ? "'unsafe-eval'" : ""}`,
@@ -33,7 +43,7 @@ export function buildSecurityHeaders({
     "font-src 'self' https://fonts.gstatic.com data:",
     "img-src 'self' data: blob: https: https://*.strapi.io",
     "media-src 'self' https: data:",
-    "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://*.strapi.io https://*.aw.vn https://*.awifi.vn",
+    `connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://*.strapi.io https://*.aw.vn ${strapiOrigin}`,
     "frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com https://player.vimeo.com",
     "frame-ancestors 'none'",
     "base-uri 'self'",
