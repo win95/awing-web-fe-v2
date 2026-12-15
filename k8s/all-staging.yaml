@@ -1,4 +1,4 @@
-# awing-web-fe-v2 — STAGING (namespace `pmo-dev`, cung cluster staging voi FE cu (FE cu o namespace pmo)).
+# awing-web-fe-v2 — STAGING (namespace `pmo`, cung cluster staging voi FE cu).
 #
 # Repo nay chi co FE Next.js standalone (port 3000, user 1001, health
 # /api/health) + BFF goi BE da deploy qua BACKEND_URL. KHONG co Strapi,
@@ -11,15 +11,14 @@
 #   Build staging can kem: --build-arg NEXT_PUBLIC_APP_ENV=staging
 #   (bien nay inline luc build: robots/metadata/proxy doc de chan index).
 # - Secret `registry-dev-secret` (docker-registry, registry.awing.vn)
-#   phai co trong namespace pmo-dev — secret o namespace pmo cua FE cu
-#   KHONG dung duoc, copy/tao lai trong pmo-dev truoc khi apply.
+#   namespace pmo) da co san tu FE cu — pod keo image qua secret nay.
 # - cert-manager + ClusterIssuer `letsencrypt-prod` da cai trong cluster.
 # - HOST home.awifi.vn: tran chot 2026-12-14 staging v2 THAY FE cu o host
 #   nay. Thu tu apply de khong tranh Ingress cung host:
 #   1. kubectl apply -f k8s/all-staging.yaml  (Ingress v2 tao sau)
-#      -> neu haproxy bao trung host, xoa Ingress cu (namespace pmo) truoc:
+#      -> neu haproxy bao trung host, xoa Ingress cu truoc:
 #         kubectl -n pmo delete ingress frontend
-#      (Ingress v2 tao trong pmo-dev; hai namespace khac nhau nhung cung
+#      (Ingress v2 tao cung namespace pmo; cung
 #      host tren haproxy van tranh nhau.)
 #         kubectl apply -f k8s/all-staging.yaml
 #   2. Kiem tra pod awing-web-fe-v2 Ready + mo https://home.awifi.vn/vi/network
@@ -30,7 +29,7 @@
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: pmo-dev
+  name: pmo
   labels:
     app.kubernetes.io/part-of: awing
 ---
@@ -38,7 +37,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: fe-v2-config
-  namespace: pmo-dev
+  namespace: pmo
   labels:
     app: awing-web-fe-v2
 data:
@@ -52,7 +51,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: awing-web-fe-v2
-  namespace: pmo-dev
+  namespace: pmo
   labels:
     app: awing-web-fe-v2
 spec:
@@ -133,7 +132,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: awing-web-fe-v2
-  namespace: pmo-dev
+  namespace: pmo
   labels:
     app: awing-web-fe-v2
 spec:
@@ -149,7 +148,7 @@ apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: awing-web-fe-v2
-  namespace: pmo-dev
+  namespace: pmo
   labels:
     app: awing-web-fe-v2
   annotations:
