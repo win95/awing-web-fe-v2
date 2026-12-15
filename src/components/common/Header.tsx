@@ -282,7 +282,7 @@ export function Header({ locale = "vi", market = "VN" }: { locale?: Locale; mark
         className="sticky top-0 z-40 border-b border-[var(--header-border)] bg-[var(--header-bg)] text-[var(--ink)]"
       >
         {/* Main Header Bar */}
-        <div className="aw-container flex h-[56px] items-center gap-4 xl:h-[72px]">
+        <div className="aw-container flex h-[56px] items-center gap-3 xl:h-[72px]">
           {/* Wordmark Logo */}
           <Link
             href={`/${locale}`}
@@ -291,7 +291,7 @@ export function Header({ locale = "vi", market = "VN" }: { locale?: Locale; mark
             aria-label="AWING Home"
           >
             <span className="hidden xl:inline-flex">
-              <Logo variant="wordmark" width={128} priority />
+              <Logo variant="wordmark" width={112} priority />
             </span>
             <span className="inline-flex xl:hidden">
               <Logo variant="wordmark" width={96} priority />
@@ -312,7 +312,7 @@ export function Header({ locale = "vi", market = "VN" }: { locale?: Locale; mark
                         href={item.href}
                         onClick={closeAllMenus}
                         className={cn(
-                          "relative inline-flex h-[44px] items-center rounded-[var(--radius-sm)] px-2.5 text-[15px] font-semibold whitespace-nowrap text-[var(--ink)] no-underline transition-colors hover:bg-[var(--surface-subtle)]",
+                          "relative inline-flex h-[44px] items-center rounded-[var(--radius-sm)] px-2 text-[14px] font-semibold whitespace-nowrap min-[1600px]:px-2.5 min-[1600px]:text-[15px] text-[var(--ink)] no-underline transition-colors hover:bg-[var(--surface-subtle)]",
                           isActive &&
                             "after:absolute after:right-2.5 after:bottom-[-14px] after:left-2.5 after:h-[3px] after:rounded-t after:bg-[var(--accent)]"
                         )}
@@ -334,7 +334,7 @@ export function Header({ locale = "vi", market = "VN" }: { locale?: Locale; mark
                         setOpenMega((prev) => (prev === item.id ? null : item.id));
                       }}
                       className={cn(
-                        "relative inline-flex h-[44px] cursor-pointer items-center gap-1 rounded-[var(--radius-sm)] px-2.5 text-[15px] font-semibold whitespace-nowrap text-[var(--ink)] transition-colors hover:bg-[var(--surface-subtle)]",
+                        "relative inline-flex h-[44px] cursor-pointer items-center gap-1 rounded-[var(--radius-sm)] px-2 text-[14px] font-semibold whitespace-nowrap min-[1600px]:px-2.5 min-[1600px]:text-[15px] text-[var(--ink)] transition-colors hover:bg-[var(--surface-subtle)]",
                         (isActive || isOpen) &&
                           "after:absolute after:right-2.5 after:bottom-[-14px] after:left-2.5 after:h-[3px] after:rounded-t after:bg-[var(--accent)]"
                       )}
@@ -355,7 +355,7 @@ export function Header({ locale = "vi", market = "VN" }: { locale?: Locale; mark
           </nav>
 
           {/* Right Tools */}
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex shrink-0 items-center gap-1.5">
             {/* Search Overlay Trigger */}
             <button
               type="button"
@@ -384,7 +384,7 @@ export function Header({ locale = "vi", market = "VN" }: { locale?: Locale; mark
                     aria-pressed={selected}
                     onClick={() => switchLocale(code)}
                     className={cn(
-                      "min-h-[32px] min-w-[38px] cursor-pointer rounded-full px-2.5 text-xs font-bold uppercase transition-colors",
+                      "min-h-[32px] min-w-[34px] cursor-pointer rounded-full px-2 text-xs font-bold uppercase transition-colors",
                       selected
                         ? "bg-[var(--surface)] text-[var(--ink)] shadow-sm ring-1 ring-[var(--border-strong)]"
                         : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
@@ -406,10 +406,10 @@ export function Header({ locale = "vi", market = "VN" }: { locale?: Locale; mark
                   setPlatformOpen(false);
                   setAccountOpen((prev) => !prev);
                 }}
-                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-subtle)]"
+                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full px-2 text-sm font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-subtle)]"
               >
                 <User className="h-4 w-4" aria-hidden="true" />
-                <span className="hidden 2xl:inline">{isVi ? "Tài khoản" : "Your Account"}</span>
+                <span className="hidden min-[1600px]:inline">{isVi ? "Tài khoản" : "Your Account"}</span>
                 <ChevronDown
                   aria-hidden="true"
                   className={cn(
@@ -470,7 +470,7 @@ export function Header({ locale = "vi", market = "VN" }: { locale?: Locale; mark
                   setAccountOpen(false);
                   setPlatformOpen((prev) => !prev);
                 }}
-                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border-2 border-[var(--border-strong)] px-4 text-sm font-bold whitespace-nowrap text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
+                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border-2 border-[var(--border-strong)] px-3 text-sm font-bold whitespace-nowrap text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
               >
                 <span>AWING Platform</span>
                 <ChevronDown
