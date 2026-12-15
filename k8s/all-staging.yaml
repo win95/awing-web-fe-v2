@@ -6,7 +6,7 @@
 # cua FE_inventory.
 #
 # TRUOC KHI `kubectl apply -f k8s/all-staging.yaml`:
-# - Image `registry.awing.vn/awing-dev/pmo-web-fe-v2:$BUILD_NUMBER` phai
+# - Image `registry.awing.vn/awing-dev/pmo-web-fe:$BUILD_NUMBER` phai
 #   TON TAI (Jenkins build + push truoc; CI thay $BUILD_NUMBER bang so that).
 #   Build staging can kem: --build-arg NEXT_PUBLIC_APP_ENV=staging
 #   (bien nay inline luc build: robots/metadata/proxy doc de chan index).
@@ -75,7 +75,7 @@ spec:
       - name: registry-dev-secret
       containers:
       - name: frontend
-        image: registry.awing.vn/awing-dev/pmo-web-fe-v2:$BUILD_NUMBER
+        image: registry.awing.vn/awing-dev/pmo-web-fe:$BUILD_NUMBER
         ports:
         - containerPort: 3000
           name: http
