@@ -5,7 +5,7 @@
 # Postgres, Redis, PVC hay Secret rieng — da bo khoi mau all-staging.yaml
 # cua FE_inventory.
 #
-# TRUOC KHI `kubectl apply -f k8s/all_staging.yaml`:
+# TRUOC KHI `kubectl apply -f k8s/all-staging.yaml`:
 # - Image `registry.awing.vn/awing-dev/pmo-web-fe-v2:$BUILD_NUMBER` phai
 #   TON TAI (Jenkins build + push truoc; CI thay $BUILD_NUMBER bang so that).
 #   Build staging can kem: --build-arg NEXT_PUBLIC_APP_ENV=staging
@@ -15,10 +15,10 @@
 # - cert-manager + ClusterIssuer `letsencrypt-prod` da cai trong cluster.
 # - HOST home.awifi.vn: tran chot 2026-12-14 staging v2 THAY FE cu o host
 #   nay. Thu tu apply de khong tranh Ingress cung host:
-#   1. kubectl apply -f k8s/all_staging.yaml  (Ingress v2 tao sau)
+#   1. kubectl apply -f k8s/all-staging.yaml  (Ingress v2 tao sau)
 #      -> neu haproxy bao trung host, xoa Ingress cu truoc:
 #         kubectl -n pmo delete ingress frontend
-#         kubectl apply -f k8s/all_staging.yaml
+#         kubectl apply -f k8s/all-staging.yaml
 #   2. Kiem tra pod awing-web-fe-v2 Ready + mo https://home.awifi.vn/vi/network
 #   3. Rollback: apply lai Ingress cu tu bundle FE_inventory
 #      (k8s/all-staging.yaml) — Deployment frontend/strapi cu giu nguyen
