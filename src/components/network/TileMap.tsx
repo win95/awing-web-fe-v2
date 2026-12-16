@@ -58,7 +58,7 @@ export function TileMap({
               height={TILE}
               rx={7}
               fill={seqColor(views, max)}
-              stroke={selected ? "var(--ink)" : "var(--border)"}
+              stroke={selected ? "#111318" : "rgba(17,19,24,0.08)"}
               strokeWidth={selected ? 2.5 : 1}
             />
             <text
@@ -96,7 +96,7 @@ export function TileMap({
             height={TILE}
             rx={7}
             fill="rgba(255,255,255,0.55)"
-            stroke="var(--ink-muted)"
+            stroke="#5b606b"
             strokeDasharray="4 3"
             strokeWidth={1.2}
           />
@@ -107,7 +107,7 @@ export function TileMap({
             dominantBaseline="central"
             fontSize={11}
             fontWeight={700}
-            fill="var(--ink-muted)"
+            fill="#5b606b"
           >
             {island.key}
           </text>

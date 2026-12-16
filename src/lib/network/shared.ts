@@ -163,13 +163,13 @@ export function provinceShortName(name: string): string {
 
 // Sequential red scale (tokens.css --chart-seq-*) bucketed on a log scale for skewed reach.
 export const SEQ_COLORS = [
-  "var(--chart-seq-1)",
-  "var(--chart-seq-2)",
-  "var(--chart-seq-3)",
-  "var(--chart-seq-4)",
-  "var(--chart-seq-5)",
-  "var(--chart-seq-6)",
-  "var(--chart-seq-7)",
+  "#fce6df",
+  "#f6c4b6",
+  "#e07659",
+  "#cd5440",
+  "#c13732",
+  "#a12721",
+  "#891e16",
 ];
 
 export function seqColor(value: number, max: number): string {
@@ -182,7 +182,7 @@ export function seqColor(value: number, max: number): string {
 export function seqTextColor(value: number, max: number): string {
   const color = seqColor(value, max);
   return color === SEQ_COLORS[0] || color === SEQ_COLORS[1] || color === SEQ_COLORS[2]
-    ? "var(--chart-seq-7)"
+    ? "#891e16"
     : "var(--surface)";
 }
 

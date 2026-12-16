@@ -222,9 +222,9 @@ export default async function NetworkOverviewPage({
             </p>
           </div>
 
-          <div className="relative overflow-hidden rounded-2xl bg-[var(--map-water)] px-6 py-6 md:px-10">
+          <div className="relative overflow-hidden rounded-2xl bg-[#e4edfe] px-6 py-6 md:px-10">
             {city && (
-              <span className="absolute top-5 left-5 z-10 inline-flex items-center gap-2 rounded-full bg-[var(--ink)] px-3.5 py-1.5 text-sm font-bold text-[var(--surface)]">
+              <span className="absolute top-5 left-5 z-10 inline-flex items-center gap-2 rounded-full bg-[#111318] px-3.5 py-1.5 text-sm font-bold text-white">
                 <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[var(--accent)]" />
                 {provinceShortName(city.province_name)}
               </span>
@@ -544,15 +544,15 @@ export default async function NetworkOverviewPage({
       <Section className="py-8 md:py-12">
         <div
           data-theme="dark"
-          className="flex flex-col gap-6 rounded-2xl bg-[var(--surface)] px-6 py-8 text-[var(--ink)] md:px-10 lg:flex-row lg:items-center lg:justify-between"
+          className="flex flex-col gap-6 rounded-2xl bg-[#111318] px-6 py-8 text-white md:px-10 lg:flex-row lg:items-center lg:justify-between"
         >
           <div className="max-w-[680px]">
-            <h2 className="aw-h2 m-0 text-[var(--ink)]">{t("overview.ctaTitle")}</h2>
-            <p className="mt-2 mb-0 text-base leading-6 text-[var(--ink-muted)]">{t("overview.ctaSub")}</p>
+            <h2 className="aw-h2 m-0 text-white">{t("overview.ctaTitle")}</h2>
+            <p className="mt-2 mb-0 text-base leading-6 text-white/80">{t("overview.ctaSub")}</p>
           </div>
           <Link
             href={`/${locale}/network/explorer`}
-            className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-full bg-[var(--ink)] px-7 text-base font-bold text-[var(--accent-hover)] no-underline transition-colors hover:bg-[var(--surface-subtle)]"
+            className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-full bg-white px-7 text-base font-bold text-[#891e16] no-underline transition-colors hover:bg-[#f2f2f2]"
           >
             {t("overview.ctaButton")}
           </Link>
