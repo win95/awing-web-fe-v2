@@ -301,7 +301,7 @@
       "ctaTitle": "Mulai dari area Anda",
       "ctaSub": "Jelajahi cakupan, jangkauan, dan merek per provinsi, atau bicara cepat dengan tim AWING.",
       "ctaExplore": "Jelajahi pasar",
-      "ctaLead": "Konsultasi sekarang",
+      "ctaLead": "Bicara dengan ahli",
       "footnote": "Angka diagregasi harian dari titik akses AWING; tamu melihat angka bulat dan pangsa relatif.",
       "exTitle": "Jelajahi pasar",
       "exSub": "Saring menurut wilayah, provinsi, dan waktu untuk membaca grafik, lokasi, mitra, dan struktur.",
@@ -316,7 +316,9 @@
       "exProvinces": "Provinsi",
       "exMethodology": "Metodologi",
       "exLeadTitle": "Butuh analisis wilayah?",
-      "exLeadSub": "Tinggalkan data Anda dan AWING akan memberi konsultasi cepat. Tanpa akun."
+      "exLeadSub": "Tinggalkan data Anda dan AWING akan memberi konsultasi cepat. Tanpa akun.",
+      "ctaTitleA": "Temukan pasar yang cocok untuk",
+      "ctaTitleB": "merek Anda."
     }
   }
 }

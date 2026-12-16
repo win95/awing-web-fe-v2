@@ -301,7 +301,7 @@
       "ctaTitle": "Bắt đầu với khu vực của bạn",
       "ctaSub": "Khám phá độ phủ, lượt tiếp cận và thương hiệu theo từng tỉnh thành, hoặc trao đổi nhanh với đội AWING.",
       "ctaExplore": "Khám phá thị trường",
-      "ctaLead": "Tư vấn ngay",
+      "ctaLead": "Trao đổi với chuyên gia",
       "footnote": "Số liệu tổng hợp hằng ngày từ các điểm truy cập AWING; khách xem số làm tròn và tỷ trọng tương đối.",
       "exTitle": "Khám phá thị trường",
       "exSub": "Lọc theo miền, tỉnh thành và thời gian để đọc biểu đồ, địa điểm, đối tác và cơ cấu.",
@@ -316,7 +316,9 @@
       "exProvinces": "Tỉnh thành",
       "exMethodology": "Phương pháp luận",
       "exLeadTitle": "Cần phân tích theo khu vực?",
-      "exLeadSub": "Để lại thông tin, AWING liên hệ tư vấn nhanh. Không cần tài khoản."
+      "exLeadSub": "Để lại thông tin, AWING liên hệ tư vấn nhanh. Không cần tài khoản.",
+      "ctaTitleA": "Tìm thị trường phù hợp với",
+      "ctaTitleB": "thương hiệu của bạn."
     }
   }
 }

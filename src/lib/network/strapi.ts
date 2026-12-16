@@ -24,8 +24,23 @@ interface StrapiPartner {
   logo?: { url?: string } | null;
 }
 
+// Logo assets extracted from Figma Website 2.0 Venue Brands (local fallback;
+// Strapi logo wins when present).
+const LOCAL_BRAND_LOGOS: Record<string, string> = {
+  anvi: "/assets/network-v2/brands/an-vi.png",
+  belloa: "/assets/network-v2/brands/belloa.png",
+  bravino: "/assets/network-v2/brands/bravino.png",
+  brewlune: "/assets/network-v2/brands/brewlune.png",
+  brewvia: "/assets/network-v2/brands/brewvia.png",
+  gs25: "/assets/network-v2/brands/gs25.png",
+  breezi: "/assets/network-v2/brands/breezi.png",
+  chamtien: "/assets/network-v2/brands/cham-tien.png",
+  dailio: "/assets/network-v2/brands/dailio.png",
+  dashago: "/assets/network-v2/brands/dashago.png",
+};
+
 export async function getPartnerLogos(locale: string): Promise<Map<string, string>> {
-  const logos = new Map<string, string>();
+  const logos = new Map<string, string>(Object.entries(LOCAL_BRAND_LOGOS));
   const base = INTERNAL_URL || PUBLIC_URL;
   if (!base) return logos;
   const params = new URLSearchParams({
@@ -67,7 +82,7 @@ export function networkV2HeroImages(): { regions: string | null; brands: string 
     return trimmed ? trimmed : null;
   };
   return {
-    regions: clean(process.env.NETWORK_V2_REGIONS_HERO_IMAGE),
-    brands: clean(process.env.NETWORK_V2_BRANDS_HERO_IMAGE),
+    regions: clean(process.env.NETWORK_V2_REGIONS_HERO_IMAGE) ?? "/assets/network-v2/regions-hero.png",
+    brands: clean(process.env.NETWORK_V2_BRANDS_HERO_IMAGE) ?? "/assets/network-v2/brands-hero.jpg",
   };
 }

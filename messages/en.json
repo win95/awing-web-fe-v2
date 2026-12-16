@@ -301,7 +301,7 @@
       "ctaTitle": "Start with your area",
       "ctaSub": "Explore coverage, reach and brands by province, or talk quickly with the AWING team.",
       "ctaExplore": "Explore the market",
-      "ctaLead": "Get advice now",
+      "ctaLead": "Talk to an expert",
       "footnote": "Figures aggregated daily from AWING access points; guests see rounded numbers and relative shares.",
       "exTitle": "Explore the market",
       "exSub": "Filter by region, province and time to read charts, places, partners and structure.",
@@ -316,7 +316,9 @@
       "exProvinces": "Provinces",
       "exMethodology": "Methodology",
       "exLeadTitle": "Need regional analysis?",
-      "exLeadSub": "Leave your details and AWING will advise you quickly. No account needed."
+      "exLeadSub": "Leave your details and AWING will advise you quickly. No account needed.",
+      "ctaTitleA": "Find the market that fits",
+      "ctaTitleB": "your brand."
     }
   }
 }

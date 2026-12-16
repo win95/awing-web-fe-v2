@@ -474,24 +474,17 @@ export async function NetworkOverviewV2({
         </p>
       </Section>
 
-      {/* CTA Banner */}
+      {/* CTA Banner — Figma 114:24372: banner photo, light scrim, two-tone headline */}
       <Section className="pb-14 md:pb-20">
-        <div className="relative flex min-h-[420px] flex-col justify-center overflow-hidden rounded-3xl bg-[#111318] px-6 py-12 text-white md:min-h-[520px] md:px-12">
-          {/* eslint-disable-next-line @next/next/no-img-element -- decorative brand asset */}
-          <img src={BRAND_ASSETS.pattern.circle} alt="" aria-hidden="true" className="pointer-events-none absolute -top-32 -right-24 w-[480px] opacity-20" />
-          {/* eslint-disable-next-line @next/next/no-img-element -- decorative brand asset */}
-          <img src={BRAND_ASSETS.symbol.white} alt="" aria-hidden="true" className="pointer-events-none absolute -right-8 -bottom-16 w-72 opacity-10" />
-          <h2 className="relative m-0 max-w-2xl text-[34px] leading-tight font-medium md:text-[44px]">
-            {t("v2.ctaTitle")}
+        <div className="relative flex min-h-[420px] flex-col justify-center overflow-hidden rounded-3xl px-6 py-12 md:min-h-[520px] md:px-16">
+          {/* eslint-disable-next-line @next/next/no-img-element -- Figma banner asset in public/ */}
+          <img src="/assets/network-v2/cta-banner.jpg" alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" />
+          <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-white/95 via-white/85 via-45% to-transparent to-80%" />
+          <h2 className="relative m-0 max-w-[789px] text-[34px] leading-[1.6] font-normal md:text-[56px]">
+            {t("v2.ctaTitleA")}{" "}
+            <span className="text-[var(--accent)]">{t("v2.ctaTitleB")}</span>
           </h2>
-          <p className="relative mt-3 mb-0 max-w-xl text-base leading-6 text-white/75">{t("v2.ctaSub")}</p>
-          <div className="relative mt-8 flex flex-wrap gap-3">
-            <Link
-              href={`/${locale}/network/explorer`}
-              className="inline-flex min-h-12 items-center justify-center rounded-full bg-white px-7 text-sm font-bold text-[#111318] no-underline hover:bg-[#f2f2f2]"
-            >
-              {t("v2.ctaExplore")}
-            </Link>
+          <div className="relative mt-5">
             <LeadCtaButton source="network-v2-cta" label={t("v2.ctaLead")} />
           </div>
         </div>
