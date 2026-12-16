@@ -48,6 +48,9 @@ data:
   NEXT_PUBLIC_STRAPI_URL: https://cms.awifi.vn
   # Network/Explorer/Lead UI: v1 (hien tai) hoac v2 (Website 2.0), cung route.
   NETWORK_VERSION: v1
+  # Anh hero Network v2 (Regions/Venue Brands): de trong = panel gradient/dot-map.
+  NETWORK_V2_REGIONS_HERO_IMAGE: ''
+  NETWORK_V2_BRANDS_HERO_IMAGE: ''
   NODE_ENV: production
   HOSTNAME: 0.0.0.0
   PORT: '3000'
@@ -107,6 +110,16 @@ spec:
             configMapKeyRef:
               name: fe-config
               key: NETWORK_VERSION
+        - name: NETWORK_V2_REGIONS_HERO_IMAGE
+          valueFrom:
+            configMapKeyRef:
+              name: fe-config
+              key: NETWORK_V2_REGIONS_HERO_IMAGE
+        - name: NETWORK_V2_BRANDS_HERO_IMAGE
+          valueFrom:
+            configMapKeyRef:
+              name: fe-config
+              key: NETWORK_V2_BRANDS_HERO_IMAGE
         - name: NODE_ENV
           valueFrom:
             configMapKeyRef:

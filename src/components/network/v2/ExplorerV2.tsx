@@ -14,6 +14,7 @@ import {
   getSnapshot,
   getTimeseries,
 } from "@/lib/network/server";
+import { getPartnerLogos, normalizeBrandName } from "@/lib/network/strapi";
 import {
   aggregateCategories,
   formatBeDate,
@@ -55,12 +56,13 @@ export async function NetworkExplorerV2({
   const granularity: Granularity =
     query.g === "week" || query.g === "month" || query.g === "minute" ? query.g : "day";
 
-  const [snapshot, provincesTop, partnersTop, timeseries, places] = await Promise.all([
+  const [snapshot, provincesTop, partnersTop, timeseries, places, partnerLogos] = await Promise.all([
     getSnapshot({ region: region ?? undefined, province: provinceCode ?? undefined }),
     getProvincesTop(),
     getPartnersTop({ region: region ?? undefined, province: provinceCode ?? undefined }),
     getTimeseries(granularity === "minute" ? "day" : granularity),
     getPlacesByCategoryMien(),
+    getPartnerLogos(locale),
   ]);
 
   const provinces = provincesTop?.provinces ?? [];
@@ -333,6 +335,15 @@ export async function NetworkExplorerV2({
                     <span className="aw-num w-7 shrink-0 text-sm text-[var(--ink-muted)]">
                       {String(partner.rank).padStart(2, "0")}
                     </span>
+                    {partnerLogos.get(normalizeBrandName(partner.workspace_name)) && (
+                      // eslint-disable-next-line @next/next/no-img-element -- Strapi media logo, host from env
+                      <img
+                        src={partnerLogos.get(normalizeBrandName(partner.workspace_name))}
+                        alt=""
+                        className="h-8 w-16 shrink-0 object-contain object-left"
+                        loading="lazy"
+                      />
+                    )}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{partner.workspace_name}</span>
                       <span className="block truncate text-sm text-[var(--ink-muted)]">

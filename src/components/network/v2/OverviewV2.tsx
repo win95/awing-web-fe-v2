@@ -7,6 +7,8 @@ import { LeadCtaButton } from "@/components/lead/v2/LeadDialogV2";
 import { DotMap, Segments, V2Empty, V2Pill, V2Tabs, V2Title } from "./parts";
 import type { Locale } from "@/lib/i18n/config";
 import { getPartnersTop, getProvincesTop, getSnapshot } from "@/lib/network/server";
+import { getPartnerLogos, networkV2HeroImages, normalizeBrandName } from "@/lib/network/strapi";
+import { BRAND_ASSETS } from "@/lib/brand-assets";
 import {
   aggregateRegions,
   formatBeDate,
@@ -36,11 +38,13 @@ export async function NetworkOverviewV2({
   const locale: Locale = localeParam === "en" || localeParam === "id" ? localeParam : "vi";
   const query = await searchParams;
   const t = await getTranslations({ locale, namespace: "network" });
-  const [snapshot, provincesTop, partnersTop] = await Promise.all([
+  const [snapshot, provincesTop, partnersTop, partnerLogos] = await Promise.all([
     getSnapshot(),
     getProvincesTop(),
     getPartnersTop(),
+    getPartnerLogos(locale),
   ]);
+  const heroImages = networkV2HeroImages();
   const partners = partnersTop?.partners ?? [];
   const provinces = provincesTop?.provinces ?? [];
   const byCode = new Map(provinces.map((p) => [p.province_code, p]));
@@ -143,7 +147,9 @@ export async function NetworkOverviewV2({
                 ))}
               </dl>
             </div>
-            <div className="flex min-h-[380px] flex-col justify-between overflow-hidden rounded-3xl bg-[#fdecea] p-8">
+            <div className="relative flex min-h-[380px] flex-col justify-between overflow-hidden rounded-3xl bg-[#fdecea] p-8">
+              {/* eslint-disable-next-line @next/next/no-img-element -- decorative brand asset */}
+              <img src={BRAND_ASSETS.symbol.color} alt="" aria-hidden="true" className="pointer-events-none absolute -right-10 -bottom-14 w-64 opacity-[0.08]" />
               <div>
                 <p className="m-0 text-xl font-medium">
                   {activeRegion ? regionLabel(activeRegion.code) : t("common.nationwide")}
@@ -161,6 +167,10 @@ export async function NetworkOverviewV2({
               </div>
             </div>
             <div className="relative hidden min-h-[380px] overflow-hidden rounded-3xl bg-[#fdecea] lg:block">
+              {heroImages.regions ? (
+                // eslint-disable-next-line @next/next/no-img-element -- config-supplied hero photo
+                <img src={heroImages.regions} alt="" className="absolute inset-0 h-full w-full object-cover" />
+              ) : (
               <DotMap
                 provinces={provinces}
                 locale={locale}
@@ -170,6 +180,7 @@ export async function NetworkOverviewV2({
                 ariaLabel={t("common.mapAria")}
                 className="absolute inset-0 mx-auto h-full w-auto max-w-full p-6"
               />
+              )}
             </div>
           </div>
         ) : (
@@ -238,9 +249,16 @@ export async function NetworkOverviewV2({
             </div>
             <div
               id="brands"
-              className="mt-5 flex min-h-[320px] scroll-mt-24 flex-col justify-end rounded-3xl bg-gradient-to-br from-[#3a2320] via-[#6e2b24] to-[#a12721] p-6 text-white md:min-h-[420px] md:p-10"
+              className="relative mt-5 flex min-h-[320px] scroll-mt-24 flex-col justify-end overflow-hidden rounded-3xl bg-gradient-to-br from-[#3a2320] via-[#6e2b24] to-[#a12721] p-6 text-white md:min-h-[420px] md:p-10"
             >
-              <div className="flex flex-wrap items-end justify-between gap-4">
+              {heroImages.brands ? (
+                // eslint-disable-next-line @next/next/no-img-element -- config-supplied hero photo
+                <img src={heroImages.brands} alt="" className="absolute inset-0 h-full w-full object-cover" />
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element -- decorative brand asset
+                <img src={BRAND_ASSETS.pattern.circle} alt="" aria-hidden="true" className="pointer-events-none absolute -top-24 -right-16 w-96 opacity-25" />
+              )}
+              <div className="relative flex flex-wrap items-end justify-between gap-4">
                 <h3 className="m-0 text-[34px] leading-tight font-medium md:text-[52px]">{activeBrand}</h3>
                 <p className="m-0 text-right">
                   <span className="aw-num block text-[44px] leading-none font-medium">{brandPartners.length}</span>
@@ -255,7 +273,17 @@ export async function NetworkOverviewV2({
                   className="flex min-h-16 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 text-center"
                   title={`${t("common.reach")}: ${formatCompact(partner.views, locale)} · ${t("common.places")}: ${formatInt(partner.places, locale)}`}
                 >
-                  <span className="text-sm font-bold break-words">{partner.workspace_name}</span>
+                  {partnerLogos.get(normalizeBrandName(partner.workspace_name)) ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- Strapi media logo, host from env
+                    <img
+                      src={partnerLogos.get(normalizeBrandName(partner.workspace_name))}
+                      alt={partner.workspace_name}
+                      className="max-h-9 w-auto max-w-full object-contain"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <span className="text-sm font-bold break-words">{partner.workspace_name}</span>
+                  )}
                 </div>
               ))}
             </div>
@@ -448,12 +476,16 @@ export async function NetworkOverviewV2({
 
       {/* CTA Banner */}
       <Section className="pb-14 md:pb-20">
-        <div className="rounded-3xl bg-[#111318] px-6 py-12 text-white md:px-12">
-          <h2 className="m-0 max-w-2xl text-[34px] leading-tight font-medium md:text-[44px]">
+        <div className="relative flex min-h-[420px] flex-col justify-center overflow-hidden rounded-3xl bg-[#111318] px-6 py-12 text-white md:min-h-[520px] md:px-12">
+          {/* eslint-disable-next-line @next/next/no-img-element -- decorative brand asset */}
+          <img src={BRAND_ASSETS.pattern.circle} alt="" aria-hidden="true" className="pointer-events-none absolute -top-32 -right-24 w-[480px] opacity-20" />
+          {/* eslint-disable-next-line @next/next/no-img-element -- decorative brand asset */}
+          <img src={BRAND_ASSETS.symbol.white} alt="" aria-hidden="true" className="pointer-events-none absolute -right-8 -bottom-16 w-72 opacity-10" />
+          <h2 className="relative m-0 max-w-2xl text-[34px] leading-tight font-medium md:text-[44px]">
             {t("v2.ctaTitle")}
           </h2>
-          <p className="mt-3 mb-0 max-w-xl text-base leading-6 text-white/75">{t("v2.ctaSub")}</p>
-          <div className="mt-8 flex flex-wrap gap-3">
+          <p className="relative mt-3 mb-0 max-w-xl text-base leading-6 text-white/75">{t("v2.ctaSub")}</p>
+          <div className="relative mt-8 flex flex-wrap gap-3">
             <Link
               href={`/${locale}/network/explorer`}
               className="inline-flex min-h-12 items-center justify-center rounded-full bg-white px-7 text-sm font-bold text-[#111318] no-underline hover:bg-[#f2f2f2]"
