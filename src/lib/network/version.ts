@@ -1,8 +1,7 @@
 // Network/Explorer/Lead UI version switch, read on the server per request.
-// NETWORK_VERSION=v2 enables the Website 2.0 implementation; anything else
-// (including unset) keeps v1, so production is unchanged until flipped.
+// NETWORK_VERSION defaults to v2 (Website 2.0); only explicit v1 switches back.
 export type NetworkVersion = "v1" | "v2";
 
 export function getNetworkVersion(): NetworkVersion {
-  return process.env.NETWORK_VERSION === "v2" ? "v2" : "v1";
+  return process.env.NETWORK_VERSION === "v1" ? "v1" : "v2";
 }

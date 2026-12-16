@@ -46,8 +46,8 @@ data:
   # BE Strapi CMS (awing-web-be-v2) — service noi bo cung namespace pmo.
   STRAPI_INTERNAL_URL: http://strapi:1337
   NEXT_PUBLIC_STRAPI_URL: https://cms.awifi.vn
-  # Network/Explorer/Lead UI: v1 (hien tai) hoac v2 (Website 2.0), cung route.
-  NETWORK_VERSION: v1
+  # Network/Explorer/Lead UI: v2 (Website 2.0, mac dinh) hoac v1, cung route.
+  NETWORK_VERSION: v2
   # Anh hero Network v2 (Regions/Venue Brands): de trong = panel gradient/dot-map.
   NETWORK_V2_REGIONS_HERO_IMAGE: ''
   NETWORK_V2_BRANDS_HERO_IMAGE: ''
