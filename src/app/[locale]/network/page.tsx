@@ -56,7 +56,6 @@ export default async function NetworkOverviewPage({
     getPartnersTop(),
   ]);
   const partners = partnersTop?.partners ?? [];
-  const maxPartnerViews = Math.max(0, ...partners.map((partner) => partner.views));
   const provinces = provincesTop?.provinces ?? [];
   const byCode = new Map(provinces.map((p) => [p.province_code, p]));
   const totalViews = provinces.reduce((sum, p) => sum + p.views, 0);
@@ -71,17 +70,20 @@ export default async function NetworkOverviewPage({
   const highlightRegion = parseRegion(query.region);
 
   // Link builder preserving the other filters already in the URL.
-  const href = (patch: Partial<Record<"city" | "province" | "region", string | null>>) => {
+  const brandParam = typeof query.brand === "string" ? query.brand : null;
+  const href = (patch: Partial<Record<"city" | "province" | "region" | "brand", string | null>>) => {
     const next = new URLSearchParams();
     const state = {
       city: cityCode,
       province: selected ? selectedCode : null,
       region: highlightRegion,
+      brand: brandParam,
       ...patch,
     };
     if (state.city && state.city !== CITY_CODES[0]) next.set("city", state.city);
     if (state.province) next.set("province", state.province);
     if (state.region) next.set("region", state.region);
+    if (state.brand) next.set("brand", state.brand);
     const qs = next.toString();
     return `/${locale}/network${qs ? `?${qs}` : ""}`;
   };
@@ -97,50 +99,26 @@ export default async function NetworkOverviewPage({
 
   const statTiles = snapshot
     ? [
-        {
-          label: t("overview.statReach"),
-          value: formatCompact(snapshot.views, locale),
-          detail:
-            snapshot.growth_pct != null
-              ? `${snapshot.growth_pct >= 0 ? "▲" : "▼"} ${formatSignedPct(snapshot.growth_pct, locale)} ${t("common.vsPrev")}`
-              : null,
-          detailClass:
-            snapshot.growth_pct != null && snapshot.growth_pct < 0
-              ? "text-[var(--status-error)]"
-              : "text-[var(--status-success)]",
-        },
-        {
-          label: t("overview.statAvg"),
-          value: `${formatCompact(snapshot.per_day, locale)}${t("common.perDay")} · ${formatInt(snapshot.per_minute, locale)}${t("common.perMinute")}`,
-          detail: null,
-          detailClass: "",
-        },
-        {
-          label: t("overview.statPlaces"),
-          value: formatInt(snapshot.places, locale),
-          detail:
-            snapshot.places_prev != null && snapshot.places_prev > 0
-              ? `${snapshot.places >= snapshot.places_prev ? "▲" : "▼"} ${formatSignedPct(((snapshot.places - snapshot.places_prev) / snapshot.places_prev) * 100, locale)} ${t("common.vsPrev")}`
-              : null,
-          detailClass: "text-[var(--status-success)]",
-        },
+        { label: t("overview.kpiReachMonth"), value: formatCompact(snapshot.views, locale), accent: false },
+        { label: t("overview.statPlaces"), value: `${formatInt(snapshot.places, locale)}+`, accent: true },
         {
           label: t("overview.statPartners"),
-          value: snapshot.partners != null ? formatInt(snapshot.partners, locale) : "—",
-          detail:
-            snapshot.partners != null && snapshot.partners_prev != null && snapshot.partners_prev > 0
-              ? `${snapshot.partners >= snapshot.partners_prev ? "▲" : "▼"} ${formatSignedPct(((snapshot.partners - snapshot.partners_prev) / snapshot.partners_prev) * 100, locale)} ${t("common.vsPrev")}`
-              : null,
-          detailClass: "text-[var(--status-success)]",
+          value: snapshot.partners != null ? `${formatInt(snapshot.partners, locale)}+` : "—",
+          accent: false,
         },
         {
-          label: t("overview.statProvinces"),
-          value: `${snapshot.provinces_covered}/${snapshot.provinces_total}`,
-          detail: null,
-          detailClass: "",
+          label: t("overview.kpiGrowth"),
+          value: snapshot.growth_pct != null ? formatSignedPct(snapshot.growth_pct, locale) : "—",
+          accent: false,
         },
       ]
     : [];
+
+  const regions = aggregateRegions(provinces);
+  const activeRegion = highlightRegion ? regions.find((r) => r.code === highlightRegion) : undefined;
+  const brandCategories = [...new Set(partners.map((x) => x.business_category).filter(Boolean))] as string[];
+  const activeBrand = brandParam && brandCategories.includes(brandParam) ? brandParam : brandCategories[0];
+  const brandPartners = activeBrand ? partners.filter((x) => x.business_category === activeBrand) : partners;
 
   return (
     <main id="main-content" data-product="network" className="aw-page flex flex-1 flex-col">
@@ -251,44 +229,73 @@ export default async function NetworkOverviewPage({
         </div>
       </Section>
 
-      <Section background="subtle" className="py-8 md:py-12 lg:py-14">
-        <h2 className="aw-h2 m-0">{t("overview.regionsTitle")}</h2>
-        {period && <p className="aw-lead mt-2 mb-0">{t("overview.regionsSub", period)}</p>}
+      <Section className="py-8 md:py-12 lg:py-14">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="aw-h2 m-0">{t("overview.regionsTitle")}</h2>
+          {period && <span className="text-sm text-[var(--ink-muted)]">{t("overview.byReach", period)}</span>}
+        </div>
+        <p className="aw-lead mt-2 mb-0">{t("overview.regionsSub")}</p>
         {provinces.length > 0 ? (
-          <div className="mt-8 grid gap-6 lg:grid-cols-3">
-            {aggregateRegions(provinces).map((region) => (
-              <Panel key={region.code} className="flex flex-col">
-                <div className="flex items-baseline justify-between gap-2">
-                  <h3 className="aw-h3 m-0">{regionLabel(region.code)}</h3>
-                  <span className="aw-num text-sm font-bold text-[var(--ink-muted)]">
-                    {t("overview.ofReach", { pct: formatPct(region.sharePct, locale) })}
-                  </span>
-                </div>
-                <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-5">
-                  {[
-                    [t("common.reach"), formatCompact(region.views, locale)],
-                    [t("overview.avgDay"), formatCompact(region.views / 30, locale)],
-                    [t("common.places"), formatInt(region.places, locale)],
-                    [t("common.provinces"), formatInt(region.provinces, locale)],
-                  ].map(([label, value]) => (
-                    <div key={label} className="min-w-0">
-                      <dd className="aw-num m-0 text-2xl font-extrabold break-words">{value}</dd>
-                      <dt className="mt-1 text-sm text-[var(--ink-muted)]">{label}</dt>
-                    </div>
-                  ))}
-                </dl>
-                <div className="mt-6">
+          <div className="mt-8 grid items-stretch gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
+            <div className="flex flex-col gap-5">
+              <div className="flex flex-wrap gap-2">
+                <PillLink href={href({ region: null })} active={!highlightRegion}>
+                  {t("common.nationwide")}
+                </PillLink>
+                {regions.map((region) => (
                   <PillLink
-                    href={`${href({ region: highlightRegion === region.code ? null : region.code })}#infrastructure`}
+                    key={region.code}
+                    href={href({ region: region.code })}
                     active={highlightRegion === region.code}
                   >
-                    {highlightRegion === region.code
-                      ? t("overview.clearHighlight")
-                      : t("overview.highlight")}
+                    {regionLabel(region.code)}
                   </PillLink>
-                </div>
-              </Panel>
-            ))}
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center gap-4">
+                <Link
+                  href={`/${locale}/network/explorer${highlightRegion ? `?region=${highlightRegion}` : ""}`}
+                  className="inline-flex min-h-11 items-center rounded-full bg-[var(--accent)] px-6 font-bold text-white no-underline"
+                >
+                  {t("overview.regionsCta")} ↗
+                </Link>
+                <Link
+                  href={`${href({})}#infrastructure`}
+                  className="font-bold text-[var(--accent)] no-underline hover:underline"
+                >
+                  {t("overview.regionsExplore")} ↗
+                </Link>
+              </div>
+              <dl className="grid grid-cols-3 gap-4">
+                {[
+                  [t("common.reach"), formatCompact(activeRegion?.views ?? totalViews, locale)],
+                  [t("common.places"), formatInt(activeRegion?.places ?? provinces.reduce((a, x) => a + x.places, 0), locale)],
+                  [t("common.partners"), formatInt(activeRegion?.partners ?? provinces.reduce((a, x) => a + x.partners, 0), locale)],
+                ].map(([label, value]) => (
+                  <div key={label} className="min-w-0">
+                    <dd className="aw-num m-0 text-2xl font-extrabold break-words">{value}</dd>
+                    <dt className="mt-1 text-sm text-[var(--ink-muted)]">{label}</dt>
+                  </div>
+                ))}
+              </dl>
+            </div>
+            <div className="flex min-h-[320px] flex-col justify-between rounded-2xl bg-[var(--accent-subtle)] p-8">
+              <div>
+                <p className="m-0 text-lg font-bold">
+                  {activeRegion ? regionLabel(activeRegion.code) : t("common.nationwide")}
+                </p>
+                <p className="aw-num mt-2 mb-0 text-[56px] leading-none font-extrabold text-[var(--accent)]">
+                  {formatPct(activeRegion?.sharePct ?? 100, locale, 0)}
+                </p>
+                <p className="mt-2 mb-0 text-sm text-[var(--ink-muted)]">{t("overview.regionsShareLabel")}</p>
+              </div>
+              <div>
+                <p className="m-0 text-sm text-[var(--ink-muted)]">{t("common.provinces")}</p>
+                <p className="aw-num mt-1 mb-0 text-2xl font-extrabold">
+                  {activeRegion?.provinces ?? provinces.length}/{provinces.length}
+                </p>
+              </div>
+            </div>
           </div>
         ) : (
           <div className="mt-8">{empty}</div>
@@ -306,62 +313,100 @@ export default async function NetworkOverviewPage({
           </p>
         )}
         {snapshot ? (
-          <div className="mt-8 grid grid-cols-2 gap-6 md:grid-cols-3 xl:grid-cols-5">
-            {statTiles.map((tile) => (
-              <div key={tile.label} className="min-w-0">
-                <p className="m-0 text-sm font-bold text-[var(--ink-muted)]">{tile.label}</p>
-                <p className="aw-num mt-1 mb-0 text-[32px] leading-10 font-extrabold break-words">
-                  {tile.value}
-                </p>
-                {tile.detail && (
-                  <p className={cn("mt-1 mb-0 text-sm font-bold", tile.detailClass)}>{tile.detail}</p>
-                )}
+          <>
+            <div className="mt-8 grid grid-cols-2 overflow-hidden rounded-2xl border border-[var(--border)] lg:grid-cols-4">
+              {statTiles.map((tile) => (
+                <div
+                  key={tile.label}
+                  className={cn(
+                    "min-w-0 p-6 md:p-8",
+                    tile.accent ? "bg-[var(--accent)] text-white" : "bg-[var(--surface)]"
+                  )}
+                >
+                  <p className={cn("m-0 text-sm", tile.accent ? "text-white/85" : "text-[var(--ink-muted)]")}>
+                    {tile.label}
+                  </p>
+                  <p className="aw-num mt-3 mb-0 text-[40px] leading-none font-extrabold break-words">
+                    {tile.value}
+                  </p>
+                </div>
+              ))}
+            </div>
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-[var(--accent-subtle)] px-6 py-6 md:px-8">
+              <div>
+                <p className="m-0 text-lg font-extrabold">{t("overview.kpiCtaTitle")}</p>
+                <p className="mt-1 mb-0 text-sm text-[var(--ink-muted)]">{t("overview.kpiCtaSub")}</p>
               </div>
-            ))}
-          </div>
+              <Link
+                href={`/${locale}/contact`}
+                className="font-bold text-[var(--accent)] no-underline hover:underline"
+              >
+                {t("overview.kpiCtaLink")} ↗
+              </Link>
+            </div>
+          </>
         ) : (
           <div className="mt-8">{empty}</div>
         )}
       </Section>
 
       <Section className="py-8 md:py-12 lg:py-14">
-        <h2 className="aw-h2 m-0">{t("overview.brandsTitle")}</h2>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="aw-h2 m-0">{t("overview.brandsTitle")}</h2>
+          {partners.length > 0 && (
+            <span className="text-sm text-[var(--ink-muted)]">
+              {t("overview.brandsGroups", { count: partners.length, groups: brandCategories.length })}
+            </span>
+          )}
+        </div>
         <p className="aw-lead mt-2 mb-0">{t("overview.brandsSub")}</p>
         {partners.length > 0 ? (
-          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {partners.slice(0, 9).map((partner) => (
-              <Panel key={partner.workspace_id} className="flex flex-col gap-3">
-                <div className="flex items-start justify-between gap-3">
-                  <h3 className="aw-h4 m-0">{partner.workspace_name}</h3>
-                  <span className="aw-num shrink-0 text-sm font-bold text-[var(--ink-muted)]">
-                    #{partner.rank}
+          <>
+            <div className="mt-6 flex flex-wrap gap-2">
+              {brandCategories.map((category) => (
+                <PillLink
+                  key={category}
+                  href={`${href({ brand: category })}#brands`}
+                  active={category === activeBrand}
+                >
+                  {category}
+                </PillLink>
+              ))}
+            </div>
+            <div id="brands" className="mt-6 scroll-mt-24 rounded-2xl bg-[var(--surface-subtle)] p-6 md:p-8">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h3 className="aw-h3 m-0">{activeBrand}</h3>
+                <span className="aw-num text-sm font-bold text-[var(--ink-muted)]">
+                  {t("overview.brandsInGroup", { count: brandPartners.length })}
+                </span>
+              </div>
+              <div className="mt-5 flex flex-wrap gap-2">
+                {brandPartners.slice(0, 12).map((partner) => (
+                  <span
+                    key={partner.workspace_id}
+                    className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-bold"
+                    title={`${t("common.reach")}: ${formatCompact(partner.views, locale)} · ${t("common.places")}: ${formatInt(partner.places, locale)}`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--accent-subtle)] text-xs font-extrabold text-[var(--accent)]"
+                    >
+                      {partner.workspace_name.trim().charAt(0).toUpperCase()}
+                    </span>
+                    {partner.workspace_name}
                   </span>
-                </div>
-                {(partner.business_category || partner.workspace_class) && (
-                  <p className="m-0 text-sm text-[var(--ink-muted)]">
-                    {[partner.business_category, partner.workspace_class]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </p>
-                )}
-                <ReachBar value={partner.views} max={maxPartnerViews} />
-                <dl className="grid grid-cols-2 gap-4">
-                  <div className="min-w-0">
-                    <dd className="aw-num m-0 text-2xl font-extrabold break-words">
-                      {formatCompact(partner.views, locale)}
-                    </dd>
-                    <dt className="mt-1 text-sm text-[var(--ink-muted)]">{t("common.reach")}</dt>
-                  </div>
-                  <div className="min-w-0">
-                    <dd className="aw-num m-0 text-2xl font-extrabold break-words">
-                      {formatInt(partner.places, locale)}
-                    </dd>
-                    <dt className="mt-1 text-sm text-[var(--ink-muted)]">{t("common.places")}</dt>
-                  </div>
-                </dl>
-              </Panel>
-            ))}
-          </div>
+                ))}
+              </div>
+              <p className="mt-5 mb-0">
+                <Link
+                  href={`/${locale}/network/explorer`}
+                  className="font-bold text-[var(--accent)] no-underline hover:underline"
+                >
+                  {t("overview.brandsExplore")} ↗
+                </Link>
+              </p>
+            </div>
+          </>
         ) : (
           <div className="mt-8">{empty}</div>
         )}
