@@ -345,5 +345,20 @@
       "exShareHigh": "High",
       "exShareOfPlaces": "Share of places"
     }
+  },
+  "login": {
+    "eyebrow": "AWING account",
+    "title": "Welcome back.",
+    "desc": "Log in with your AWING account to keep exploring in-depth data.",
+    "login": "Log in",
+    "noAccount": "No account yet?",
+    "noAccountDesc": "Contact the AWING team for help creating an account.",
+    "contact": "Talk to AWING",
+    "headline": "Deeper insight. Better decisions.",
+    "sub": "Use network data to find connection opportunities that fit your brand.",
+    "benefit1": "Coverage analysis by province",
+    "benefit2": "Reach trends over time",
+    "benefit3": "Venue-group and partner data",
+    "close": "Close"
   }
 }

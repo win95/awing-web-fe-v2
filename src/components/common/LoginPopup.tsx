@@ -1,0 +1,115 @@
+"use client";
+
+import React, { useEffect } from "react";
+import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { ArrowUpRight, X } from "lucide-react";
+import { Logo } from "@/components/brand/Logo";
+
+// Login popup (Figma Đăng nhập / Desktop|Tablet|Mobile / Light — Popup mở).
+// No auth plumbing in FE yet: the login button redirects to the Keycloak
+// login URL from NEXT_PUBLIC_KEYCLOAK_LOGIN_URL, falling back to /auth.
+export function LoginPopup({
+  locale,
+  open,
+  onClose,
+}: {
+  locale: string;
+  open: boolean;
+  onClose: () => void;
+}) {
+  const t = useTranslations("login");
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  const loginUrl = process.env.NEXT_PUBLIC_KEYCLOAK_LOGIN_URL || `/${locale}/auth`;
+  const benefits = [t("benefit1"), t("benefit2"), t("benefit3")];
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={t("login")}
+      className="fixed inset-0 z-[90] flex items-end justify-center bg-black/55 p-3 sm:items-center sm:p-6"
+      onClick={onClose}
+    >
+      <div
+        className="relative grid max-h-[calc(100dvh-24px)] w-full max-w-[420px] overflow-y-auto rounded-[24px] bg-white shadow-2xl md:max-w-[760px] md:grid-cols-2 lg:max-w-[840px]"
+        onClick={(event) => event.stopPropagation()}
+      >
+        {/* Brand panel: top on mobile, left on tablet/desktop */}
+        <div className="relative overflow-hidden bg-[linear-gradient(135deg,#1a1a1c_20%,#7a1d1a_70%,#c13732_110%)] p-7 text-white md:flex md:flex-col md:p-9">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-8 -bottom-28 text-[300px] leading-none font-bold text-white opacity-10 select-none"
+          >
+            A
+          </span>
+          <Logo tone="white" width={120} />
+          <h2 className="relative mt-6 mb-0 max-w-[320px] text-[30px] leading-[1.15] font-medium tracking-tight md:mt-14 md:text-[40px]">
+            {t("headline")}
+          </h2>
+          <p className="relative mt-4 mb-0 max-w-[340px] text-[15px] leading-6 text-white/85">{t("sub")}</p>
+          <ul className="relative mt-auto hidden list-none space-y-3 p-0 pt-10 md:block">
+            {benefits.map((benefit) => (
+              <li key={benefit} className="flex items-center gap-2.5 text-sm">
+                <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                {benefit}
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        {/* Action panel */}
+        <div className="relative p-7 md:p-9">
+          <div className="flex items-start justify-between gap-4">
+            <p className="m-0 pt-2 text-[13px] font-medium text-[var(--accent)]">{t("eyebrow")}</p>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={t("close")}
+              className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--border)] bg-white text-[var(--ink)] hover:border-[var(--ink)]"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+          <h2 className="mt-4 mb-0 text-[32px] leading-[1.15] font-medium tracking-tight text-[var(--ink)]">
+            {t("title")}
+          </h2>
+          <p className="mt-3 mb-0 text-[15px] leading-6 text-[var(--ink-muted)]">{t("desc")}</p>
+          <a
+            href={loginUrl}
+            className="mt-7 flex h-[52px] items-center justify-center gap-2 rounded-full bg-[var(--accent)] text-[15px] font-bold text-white no-underline hover:opacity-90"
+          >
+            {t("login")}
+            <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+          </a>
+          <div className="my-7 border-t border-[var(--border)]" />
+          <p className="m-0 text-[15px] font-bold text-[var(--ink)]">{t("noAccount")}</p>
+          <p className="mt-2 mb-0 text-[15px] leading-6 text-[var(--ink-muted)]">{t("noAccountDesc")}</p>
+          <Link
+            href={`/${locale}/contact`}
+            onClick={onClose}
+            className="mt-5 flex h-[52px] items-center justify-center gap-2 rounded-full border border-[var(--border-strong)] text-[15px] font-medium text-[var(--ink)] no-underline hover:border-[var(--ink)]"
+          >
+            {t("contact")}
+            <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}

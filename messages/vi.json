@@ -345,5 +345,20 @@
       "exShareHigh": "Cao",
       "exShareOfPlaces": "Tỷ trọng địa điểm"
     }
+  },
+  "login": {
+    "eyebrow": "Tài khoản AWING",
+    "title": "Chào mừng trở lại.",
+    "desc": "Đăng nhập bằng tài khoản AWING để tiếp tục khám phá dữ liệu chuyên sâu.",
+    "login": "Đăng nhập",
+    "noAccount": "Chưa có tài khoản?",
+    "noAccountDesc": "Liên hệ đội ngũ AWING để được hỗ trợ tạo tài khoản.",
+    "contact": "Trao đổi với AWING",
+    "headline": "Góc nhìn sâu hơn. Quyết định tốt hơn.",
+    "sub": "Khai thác dữ liệu mạng lưới để tìm cơ hội kết nối phù hợp với thương hiệu.",
+    "benefit1": "Phân tích độ phủ theo tỉnh thành",
+    "benefit2": "Xu hướng tiếp cận theo thời gian",
+    "benefit3": "Dữ liệu nhóm địa điểm và đối tác",
+    "close": "Đóng"
   }
 }

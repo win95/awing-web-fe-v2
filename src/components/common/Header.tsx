@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Logo } from "@/components/brand/Logo";
 import { PlatformIcon } from "@/components/brand/PlatformIcon";
 import { SearchModal } from "@/components/common/SearchModal";
+import { LoginPopup } from "@/components/common/LoginPopup";
 import { buttonVariants } from "@/components/ui/Button";
 import {
   ChevronDown,
@@ -86,6 +87,7 @@ export function Header({ locale = "vi", market = "VN" }: { locale?: Locale; mark
 
   const [openMega, setOpenMega] = useState<NavKey | null>(null);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [loginOpen, setLoginOpen] = useState(false);
   const [platformOpen, setPlatformOpen] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [mobileAccordion, setMobileAccordion] = useState<string | null>("products");
@@ -448,14 +450,14 @@ export function Header({ locale = "vi", market = "VN" }: { locale?: Locale; mark
                     </div>
                   </Link>
                   <div className="my-1 border-t border-[var(--border)]" />
-                  <Link
-                    href={`/${locale}/auth`}
-                    onClick={closeAllMenus}
-                    className="flex items-center gap-3 rounded-[var(--radius-sm)] px-3 py-2.5 text-sm font-bold text-[var(--accent)] no-underline hover:bg-[var(--accent-subtle)]"
+                  <button
+                    type="button"
+                    onClick={() => { closeAllMenus(); setLoginOpen(true); }}
+                    className="flex w-full cursor-pointer items-center gap-3 rounded-[var(--radius-sm)] border-0 bg-transparent px-3 py-2.5 text-left text-sm font-bold text-[var(--accent)] hover:bg-[var(--accent-subtle)]"
                   >
                     <LogIn className="h-4 w-4" />
                     <span>{isVi ? "Đăng nhập / Tạo tài khoản" : "Log in / Create account"}</span>
-                  </Link>
+                  </button>
                 </div>
               )}
             </div>
@@ -703,14 +705,14 @@ export function Header({ locale = "vi", market = "VN" }: { locale?: Locale; mark
               </form>
 
               <div className="grid grid-cols-2 gap-2">
-                <Link
-                  href={`/${locale}/auth`}
-                  onClick={closeAllMenus}
-                  className="flex h-12 items-center justify-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--ink)] no-underline"
+                <button
+                  type="button"
+                  onClick={() => { closeAllMenus(); setLoginOpen(true); }}
+                  className="flex h-12 cursor-pointer items-center justify-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--ink)]"
                 >
                   <User className="h-4 w-4" />
                   <span>{isVi ? "Đăng nhập" : "Log in"}</span>
-                </Link>
+                </button>
                 <Link
                   href={`/${locale}/auth?mode=create`}
                   onClick={closeAllMenus}
@@ -854,6 +856,7 @@ export function Header({ locale = "vi", market = "VN" }: { locale?: Locale; mark
         )}
       </header>
 
+      <LoginPopup locale={locale} open={loginOpen} onClose={() => setLoginOpen(false)} />
       <SearchModal
         isOpen={searchModalOpen}
         onClose={() => setSearchModalOpen(false)}

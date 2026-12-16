@@ -345,5 +345,20 @@
       "exShareHigh": "Tinggi",
       "exShareOfPlaces": "Pangsa lokasi"
     }
+  },
+  "login": {
+    "eyebrow": "Akun AWING",
+    "title": "Selamat datang kembali.",
+    "desc": "Masuk dengan akun AWING Anda untuk terus menjelajahi data mendalam.",
+    "login": "Masuk",
+    "noAccount": "Belum punya akun?",
+    "noAccountDesc": "Hubungi tim AWING untuk bantuan membuat akun.",
+    "contact": "Hubungi AWING",
+    "headline": "Wawasan lebih dalam. Keputusan lebih baik.",
+    "sub": "Manfaatkan data jaringan untuk menemukan peluang koneksi yang sesuai dengan merek Anda.",
+    "benefit1": "Analisis cakupan per provinsi",
+    "benefit2": "Tren jangkauan dari waktu ke waktu",
+    "benefit3": "Data grup lokasi dan mitra",
+    "close": "Tutup"
   }
 }

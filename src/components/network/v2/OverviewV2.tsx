@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { ArrowUpRight, Info, Sparkles } from "lucide-react";
 import { Section } from "@/components/ui/Section";
 import { LeadCtaButton } from "@/components/lead/v2/LeadDialogV2";
-import { DotMap, Segments, V2Empty, V2Pill, V2Tabs, V2Title } from "./parts";
+import { DotMap, ProvincePicker, Segments, V2Empty, V2Pill, V2Tabs, V2Title } from "./parts";
 import type { Locale } from "@/lib/i18n/config";
 import { getPartnersTop, getProvincesTop, getSnapshot } from "@/lib/network/server";
 import { getPartnerLogos, networkV2HeroImages, normalizeBrandName } from "@/lib/network/strapi";
@@ -19,7 +19,7 @@ import {
   parseProvinceCode,
   parseRegion,
   provinceLabel,
-  SEQ_COLORS,
+  SEQ_COLORS_V2,
   type RegionCode,
 } from "@/lib/network/shared";
 import { cn } from "@/lib/utils";
@@ -320,17 +320,15 @@ export async function NetworkOverviewV2({
                   {t("v2.mapHint")}
                 </p>
               </div>
-              <Link
-                href={`/${locale}/network/explorer`}
-                className="inline-flex min-h-11 items-center gap-3 rounded-full border border-[var(--v2-control-border)] py-1 pr-1 pl-5 text-sm font-bold text-[var(--v2-ink)] no-underline hover:border-[var(--v2-ink)]"
-              >
-                {t("v2.mapPick")}
-                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--accent)] text-white">
-                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                </span>
-              </Link>
+              <ProvincePicker
+                label={selected ? provinceLabel(selected.province_name, locale) : t("v2.mapPick")}
+                provinces={provinces}
+                locale={locale}
+                selectedCode={selected?.province_code ?? null}
+                hrefFor={(code) => `${href({ province: code })}#infrastructure`}
+              />
             </div>
-            <div className="mt-6 grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)]">
+            <div className="mt-2 grid items-start gap-8 lg:grid-cols-[minmax(0,499px)_minmax(0,1fr)]">
               <DotMap
                 provinces={provinces}
                 locale={locale}
@@ -339,9 +337,10 @@ export async function NetworkOverviewV2({
                 hrefFor={(code) => `${href({ province: code })}#infrastructure`}
                 islandLabels={{ HS: t("common.hoangSa"), TS: t("common.truongSa") }}
                 ariaLabel={t("common.mapAria")}
-                className="mx-auto block h-auto max-h-[560px] w-full max-w-[300px]"
+                className="mx-auto block h-auto w-full max-w-[499px]"
               />
-              <div className="rounded-[24px] bg-[var(--surface-subtle)] p-7 md:p-9">
+              <div className="relative overflow-hidden rounded-[24px] border border-[var(--v2-border)] bg-[#f5f6f7] p-8 lg:mt-16">
+                <span aria-hidden="true" className="pointer-events-none absolute -right-6 -bottom-24 text-[340px] leading-none font-bold text-[var(--accent)] opacity-[0.07] select-none">A</span>
                 {period && (
                   <p className="m-0 text-xs text-[var(--v2-muted)]">{t("v2.periodAvg", period)}</p>
                 )}
@@ -413,7 +412,7 @@ export async function NetworkOverviewV2({
               <div className="mt-2 flex items-center justify-between gap-4 text-sm text-[var(--v2-muted)]">
                 <span>{t("v2.legendSmall")}</span>
                 <span className="flex gap-1" aria-hidden="true">
-                  {SEQ_COLORS.map((color) => (
+                  {SEQ_COLORS_V2.map((color) => (
                     <span key={color} className="h-[5px] w-5 rounded-full sm:w-8" style={{ backgroundColor: color }} />
                   ))}
                 </span>
