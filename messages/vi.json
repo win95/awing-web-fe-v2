@@ -184,7 +184,9 @@
       "methodology": "Phương pháp luận",
       "ctaTitle": "Đi sâu hơn với Network Explorer",
       "ctaSub": "Xu hướng theo ngày, tuần, tháng hoặc phút, nhóm địa điểm, đối tác hạ tầng hàng đầu và ma trận nhóm × miền.",
-      "ctaButton": "Mở Explorer"
+      "ctaButton": "Mở Explorer",
+      "brandsTitle": "Thương hiệu địa điểm",
+      "brandsSub": "Đối tác có lượt tiếp cận cao nhất trong 30 ngày qua."
     },
     "explorer": {
       "title": "Network Explorer · {scope}",

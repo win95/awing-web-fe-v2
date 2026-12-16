@@ -7,7 +7,7 @@ import { Section } from "@/components/ui/Section";
 import { EmptySection, NetworkSubNav, Panel, PillLink, ReachBar } from "@/components/network/parts";
 import { TileMap } from "@/components/network/TileMap";
 import type { Locale } from "@/lib/i18n/config";
-import { getProvincesTop, getSnapshot } from "@/lib/network/server";
+import { getPartnersTop, getProvincesTop, getSnapshot } from "@/lib/network/server";
 import {
   aggregateRegions,
   formatBeDate,
@@ -50,7 +50,13 @@ export default async function NetworkOverviewPage({
   const locale = toLocale(localeParam);
   const query = await searchParams;
   const t = await getTranslations({ locale, namespace: "network" });
-  const [snapshot, provincesTop] = await Promise.all([getSnapshot(), getProvincesTop()]);
+  const [snapshot, provincesTop, partnersTop] = await Promise.all([
+    getSnapshot(),
+    getProvincesTop(),
+    getPartnersTop(),
+  ]);
+  const partners = partnersTop?.partners ?? [];
+  const maxPartnerViews = Math.max(0, ...partners.map((partner) => partner.views));
   const provinces = provincesTop?.provinces ?? [];
   const byCode = new Map(provinces.map((p) => [p.province_code, p]));
   const totalViews = provinces.reduce((sum, p) => sum + p.views, 0);
@@ -216,9 +222,9 @@ export default async function NetworkOverviewPage({
             </p>
           </div>
 
-          <div className="relative overflow-hidden rounded-2xl bg-[#e4edfe] px-6 py-6 md:px-10">
+          <div className="relative overflow-hidden rounded-2xl bg-[var(--map-water)] px-6 py-6 md:px-10">
             {city && (
-              <span className="absolute top-5 left-5 z-10 inline-flex items-center gap-2 rounded-full bg-[#111318] px-3.5 py-1.5 text-sm font-bold text-white">
+              <span className="absolute top-5 left-5 z-10 inline-flex items-center gap-2 rounded-full bg-[var(--ink)] px-3.5 py-1.5 text-sm font-bold text-[var(--surface)]">
                 <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[var(--accent)]" />
                 {provinceShortName(city.province_name)}
               </span>
@@ -243,6 +249,50 @@ export default async function NetworkOverviewPage({
             )}
           </div>
         </div>
+      </Section>
+
+      <Section background="subtle" className="py-8 md:py-12 lg:py-14">
+        <h2 className="aw-h2 m-0">{t("overview.regionsTitle")}</h2>
+        {period && <p className="aw-lead mt-2 mb-0">{t("overview.regionsSub", period)}</p>}
+        {provinces.length > 0 ? (
+          <div className="mt-8 grid gap-6 lg:grid-cols-3">
+            {aggregateRegions(provinces).map((region) => (
+              <Panel key={region.code} className="flex flex-col">
+                <div className="flex items-baseline justify-between gap-2">
+                  <h3 className="aw-h3 m-0">{regionLabel(region.code)}</h3>
+                  <span className="aw-num text-sm font-bold text-[var(--ink-muted)]">
+                    {t("overview.ofReach", { pct: formatPct(region.sharePct, locale) })}
+                  </span>
+                </div>
+                <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-5">
+                  {[
+                    [t("common.reach"), formatCompact(region.views, locale)],
+                    [t("overview.avgDay"), formatCompact(region.views / 30, locale)],
+                    [t("common.places"), formatInt(region.places, locale)],
+                    [t("common.provinces"), formatInt(region.provinces, locale)],
+                  ].map(([label, value]) => (
+                    <div key={label} className="min-w-0">
+                      <dd className="aw-num m-0 text-2xl font-extrabold break-words">{value}</dd>
+                      <dt className="mt-1 text-sm text-[var(--ink-muted)]">{label}</dt>
+                    </div>
+                  ))}
+                </dl>
+                <div className="mt-6">
+                  <PillLink
+                    href={`${href({ region: highlightRegion === region.code ? null : region.code })}#infrastructure`}
+                    active={highlightRegion === region.code}
+                  >
+                    {highlightRegion === region.code
+                      ? t("overview.clearHighlight")
+                      : t("overview.highlight")}
+                  </PillLink>
+                </div>
+              </Panel>
+            ))}
+          </div>
+        ) : (
+          <div className="mt-8">{empty}</div>
+        )}
       </Section>
 
       <Section background="subtle" className="py-8 md:py-12 lg:py-14">
@@ -274,13 +324,56 @@ export default async function NetworkOverviewPage({
         )}
       </Section>
 
+      <Section className="py-8 md:py-12 lg:py-14">
+        <h2 className="aw-h2 m-0">{t("overview.brandsTitle")}</h2>
+        <p className="aw-lead mt-2 mb-0">{t("overview.brandsSub")}</p>
+        {partners.length > 0 ? (
+          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {partners.slice(0, 9).map((partner) => (
+              <Panel key={partner.workspace_id} className="flex flex-col gap-3">
+                <div className="flex items-start justify-between gap-3">
+                  <h3 className="aw-h4 m-0">{partner.workspace_name}</h3>
+                  <span className="aw-num shrink-0 text-sm font-bold text-[var(--ink-muted)]">
+                    #{partner.rank}
+                  </span>
+                </div>
+                {(partner.business_category || partner.workspace_class) && (
+                  <p className="m-0 text-sm text-[var(--ink-muted)]">
+                    {[partner.business_category, partner.workspace_class]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                )}
+                <ReachBar value={partner.views} max={maxPartnerViews} />
+                <dl className="grid grid-cols-2 gap-4">
+                  <div className="min-w-0">
+                    <dd className="aw-num m-0 text-2xl font-extrabold break-words">
+                      {formatCompact(partner.views, locale)}
+                    </dd>
+                    <dt className="mt-1 text-sm text-[var(--ink-muted)]">{t("common.reach")}</dt>
+                  </div>
+                  <div className="min-w-0">
+                    <dd className="aw-num m-0 text-2xl font-extrabold break-words">
+                      {formatInt(partner.places, locale)}
+                    </dd>
+                    <dt className="mt-1 text-sm text-[var(--ink-muted)]">{t("common.places")}</dt>
+                  </div>
+                </dl>
+              </Panel>
+            ))}
+          </div>
+        ) : (
+          <div className="mt-8">{empty}</div>
+        )}
+      </Section>
+
       <Section id="infrastructure" className="scroll-mt-20 py-8 md:py-12 lg:py-14">
         <h2 className="aw-h2 m-0">{t("overview.byProvinceTitle")}</h2>
         {period && (
           <p className="aw-lead mt-2 mb-0">{t("overview.byProvinceSub", period)}</p>
         )}
         {provinces.length > 0 ? (
-          <div className="mt-8 grid items-start gap-6 lg:grid-cols-[460px_minmax(0,1fr)]">
+          <div className="mt-8">
             <Panel>
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h3 className="aw-h4 m-0">{t("overview.tileMapTitle")}</h3>
@@ -371,69 +464,6 @@ export default async function NetworkOverviewPage({
               )}
             </Panel>
 
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h3 className="aw-h4 m-0">{t("overview.top10")}</h3>
-                {period && (
-                  <span className="text-sm text-[var(--ink-muted)]">
-                    {t("overview.byReach", period)}
-                  </span>
-                )}
-              </div>
-              <div className="mt-4 overflow-x-auto">
-                <table className="w-full min-w-[560px] border-collapse text-[15px]">
-                  <thead>
-                    <tr className="border-b border-[var(--border)] text-left text-sm text-[var(--ink-muted)]">
-                      <th className="py-2 pr-3 font-bold">{t("common.rank")}</th>
-                      <th className="py-2 pr-3 font-bold">{t("common.province")}</th>
-                      <th className="py-2 pr-3 font-bold">{t("common.reach")}</th>
-                      <th className="py-2 pr-3 text-right font-bold">{t("common.places")}</th>
-                      <th className="py-2 pr-3 text-right font-bold">{t("common.partners")}</th>
-                      <th className="py-2 text-right font-bold">{t("common.share")}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {provinces.slice(0, 10).map((province) => (
-                      <tr
-                        key={province.province_code}
-                        className={cn(
-                          "border-b border-[var(--border)]",
-                          province.province_code === selected?.province_code &&
-                            "bg-[var(--accent-subtle)]"
-                        )}
-                      >
-                        <td className="aw-num py-3 pr-3 text-[var(--ink-muted)]">{province.rank}</td>
-                        <td className="py-3 pr-3 font-bold whitespace-nowrap">
-                          <Link
-                            href={`${href({ province: province.province_code })}#infrastructure`}
-                            className="text-[var(--ink)] no-underline hover:text-[var(--link)] hover:underline"
-                          >
-                            {provinceLabel(province.province_name, locale)}
-                          </Link>
-                        </td>
-                        <td className="py-3 pr-3">
-                          <span className="flex items-center gap-3">
-                            <ReachBar value={province.views} max={maxViews} />
-                            <span className="aw-num font-bold whitespace-nowrap">
-                              {formatCompact(province.views, locale)}
-                            </span>
-                          </span>
-                        </td>
-                        <td className="aw-num py-3 pr-3 text-right">
-                          {formatInt(province.places, locale)}
-                        </td>
-                        <td className="aw-num py-3 pr-3 text-right">
-                          {formatInt(province.partners, locale)}
-                        </td>
-                        <td className="aw-num py-3 text-right">
-                          {totalViews > 0 ? formatPct((province.views / totalViews) * 100, locale) : "—"}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
           </div>
         ) : (
           <div className="mt-8">{empty}</div>
@@ -441,47 +471,64 @@ export default async function NetworkOverviewPage({
       </Section>
 
       <Section background="subtle" className="py-8 md:py-12 lg:py-14">
-        <h2 className="aw-h2 m-0">{t("overview.regionsTitle")}</h2>
-        {period && <p className="aw-lead mt-2 mb-0">{t("overview.regionsSub", period)}</p>}
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="aw-h2 m-0">{t("overview.top10")}</h2>
+          {period && (
+            <span className="text-sm text-[var(--ink-muted)]">{t("overview.byReach", period)}</span>
+          )}
+        </div>
         {provinces.length > 0 ? (
-          <div className="mt-8 grid gap-6 lg:grid-cols-3">
-            {aggregateRegions(provinces).map((region) => (
-              <Panel key={region.code} className="flex flex-col">
-                <div className="flex items-baseline justify-between gap-2">
-                  <h3 className="aw-h3 m-0">{regionLabel(region.code)}</h3>
-                  <span className="aw-num text-sm font-bold text-[var(--ink-muted)]">
-                    {t("overview.ofReach", { pct: formatPct(region.sharePct, locale) })}
+          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+            {provinces.slice(0, 10).map((province) => (
+              <Panel
+                key={province.province_code}
+                className={cn(
+                  "flex flex-col gap-3",
+                  province.province_code === selected?.province_code &&
+                    "border-[var(--accent)] bg-[var(--accent-subtle)]"
+                )}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <h3 className="aw-h4 m-0">
+                    <Link
+                      href={`${href({ province: province.province_code })}#infrastructure`}
+                      className="text-[var(--ink)] no-underline hover:text-[var(--link)] hover:underline"
+                    >
+                      {provinceLabel(province.province_name, locale)}
+                    </Link>
+                  </h3>
+                  <span className="aw-num shrink-0 text-sm font-bold text-[var(--ink-muted)]">
+                    #{province.rank}
                   </span>
                 </div>
-                <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-5">
+                <ReachBar value={province.views} max={maxViews} />
+                <dl className="grid grid-cols-2 gap-x-3 gap-y-4">
                   {[
-                    [t("common.reach"), formatCompact(region.views, locale)],
-                    [t("overview.avgDay"), formatCompact(region.views / 30, locale)],
-                    [t("common.places"), formatInt(region.places, locale)],
-                    [t("common.provinces"), `${region.provinces}/${region.provinces}`],
+                    [t("common.reach"), formatCompact(province.views, locale)],
+                    [t("common.places"), formatInt(province.places, locale)],
+                    [t("common.partners"), formatInt(province.partners, locale)],
+                    [
+                      t("common.share"),
+                      totalViews > 0
+                        ? formatPct((province.views / totalViews) * 100, locale)
+                        : "—",
+                    ],
                   ].map(([label, value]) => (
                     <div key={label} className="min-w-0">
-                      <dd className="aw-num m-0 text-2xl font-extrabold break-words">{value}</dd>
+                      <dd className="aw-num m-0 text-lg font-extrabold break-words">{value}</dd>
                       <dt className="mt-1 text-sm text-[var(--ink-muted)]">{label}</dt>
                     </div>
                   ))}
                 </dl>
-                <div className="mt-6">
-                  <PillLink
-                    href={`${href({ region: highlightRegion === region.code ? null : region.code })}#infrastructure`}
-                    active={highlightRegion === region.code}
-                  >
-                    {highlightRegion === region.code
-                      ? t("overview.clearHighlight")
-                      : t("overview.highlight")}
-                  </PillLink>
-                </div>
               </Panel>
             ))}
           </div>
         ) : (
           <div className="mt-8">{empty}</div>
         )}
+      </Section>
+
+      <Section className="py-0">
         <p className="mt-6 mb-0 flex flex-wrap items-center gap-2 text-sm text-[var(--ink-muted)]">
           <Info className="h-4 w-4 shrink-0" aria-hidden="true" />
           {t("overview.footnote")}
@@ -497,15 +544,15 @@ export default async function NetworkOverviewPage({
       <Section className="py-8 md:py-12">
         <div
           data-theme="dark"
-          className="flex flex-col gap-6 rounded-2xl bg-[#111318] px-6 py-8 text-white md:px-10 lg:flex-row lg:items-center lg:justify-between"
+          className="flex flex-col gap-6 rounded-2xl bg-[var(--surface)] px-6 py-8 text-[var(--ink)] md:px-10 lg:flex-row lg:items-center lg:justify-between"
         >
           <div className="max-w-[680px]">
-            <h2 className="aw-h2 m-0 text-white">{t("overview.ctaTitle")}</h2>
-            <p className="mt-2 mb-0 text-base leading-6 text-white/80">{t("overview.ctaSub")}</p>
+            <h2 className="aw-h2 m-0 text-[var(--ink)]">{t("overview.ctaTitle")}</h2>
+            <p className="mt-2 mb-0 text-base leading-6 text-[var(--ink-muted)]">{t("overview.ctaSub")}</p>
           </div>
           <Link
             href={`/${locale}/network/explorer`}
-            className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-full bg-white px-7 text-base font-bold text-[#891e16] no-underline transition-colors hover:bg-[#f2f2f2]"
+            className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-full bg-[var(--ink)] px-7 text-base font-bold text-[var(--accent-hover)] no-underline transition-colors hover:bg-[var(--surface-subtle)]"
           >
             {t("overview.ctaButton")}
           </Link>

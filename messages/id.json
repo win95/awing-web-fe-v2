@@ -184,7 +184,9 @@
       "methodology": "Metodologi",
       "ctaTitle": "Telusuri lebih dalam di Network Explorer",
       "ctaSub": "Tren menurut hari, minggu, bulan, atau menit, kategori lokasi, mitra infrastruktur teratas, dan matriks kategori × wilayah.",
-      "ctaButton": "Buka Explorer"
+      "ctaButton": "Buka Explorer",
+      "brandsTitle": "Merek venue",
+      "brandsSub": "Mitra dengan jangkauan tertinggi dalam 30 hari terakhir."
     },
     "explorer": {
       "title": "Network Explorer · {scope}",

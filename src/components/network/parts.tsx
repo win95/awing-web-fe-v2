@@ -36,7 +36,7 @@ export function NetworkSubNav({
   );
 }
 
-// Figma pill tab: 44px, selected = #111318 background with white text.
+// Pill tab: 44px, selected = ink background with surface text (theme tokens).
 export function PillLink({
   href,
   active,
@@ -55,7 +55,7 @@ export function PillLink({
       className={cn(
         "inline-flex h-11 shrink-0 items-center justify-center rounded-full border px-5 text-sm font-bold whitespace-nowrap no-underline transition-colors",
         active
-          ? "border-[#111318] bg-[#111318] text-white"
+          ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--surface)]"
           : "border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--ink)]",
         className
       )}

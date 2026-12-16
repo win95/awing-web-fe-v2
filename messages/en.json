@@ -184,7 +184,9 @@
       "methodology": "Methodology",
       "ctaTitle": "Go deeper in Network Explorer",
       "ctaSub": "Trend by day, week, month or minute, place categories, top infrastructure partners and the category × region matrix.",
-      "ctaButton": "Open Explorer"
+      "ctaButton": "Open Explorer",
+      "brandsTitle": "Venue brands",
+      "brandsSub": "Partners with the highest reach in the last 30 days."
     },
     "explorer": {
       "title": "Network Explorer · {scope}",
