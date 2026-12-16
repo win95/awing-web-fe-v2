@@ -104,7 +104,10 @@
       "back": "Back",
       "successTitle": "Request received",
       "successDescription": "Thank you {name}. AWING will contact you. You can keep exploring.",
-      "continue": "Continue exploring"
+      "continue": "Continue exploring",
+      "benefit1": "Coverage analysis by province",
+      "benefit2": "Reach trends over time",
+      "benefit3": "Place-group and partner data"
     }
   },
   "errors": {
@@ -270,7 +273,7 @@
       "kpiReach": "Average reach/month",
       "kpiPlaces": "Covered places",
       "kpiPartners": "Infrastructure partners",
-      "kpiGrowth": "Reach growth/month",
+      "kpiGrowth": "Featured-group growth/month",
       "kpiCtaTitle": "From scale to reach opportunity",
       "kpiCtaSub": "Understand how the network changes and pick the right moment for your campaign.",
       "kpiCtaLink": "Talk to AWING",
@@ -321,7 +324,26 @@
       "ctaTitleB": "your brand.",
       "exHeroA": "Understand the market.",
       "exHeroB": "Open up connection opportunities.",
-      "exCtaTitle": "From data to reach opportunities."
+      "exCtaTitle": "From data to reach opportunities.",
+      "mapInsightSub": "Explore the market potential",
+      "mapPlacesShare": "Place distribution",
+      "exTrend": "Reach trend",
+      "exTotalReach": "Total reach",
+      "exAvgMonth": "Average/month",
+      "exPeak": "Peak",
+      "exCatA": "Network by",
+      "exCatB": "place group",
+      "exCatSub": "Understand reach structure, coverage and infrastructure partners by area.",
+      "exPartnersA": "Partner",
+      "exPartnersB": "ecosystem.",
+      "exPartnersSub": "Partners in the AWING network in the selected area.",
+      "exMatrixA": "Places by",
+      "exMatrixB": "business type",
+      "exMatrixSub": "Share of each place group within each region.",
+      "exMatrixTotalShare": "Total share",
+      "exShareLow": "Low share",
+      "exShareHigh": "High",
+      "exShareOfPlaces": "Share of places"
     }
   }
 }

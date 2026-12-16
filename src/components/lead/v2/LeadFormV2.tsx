@@ -271,6 +271,14 @@ export function LeadFormV2({
     <form ref={formRef} onSubmit={submitDetails} noValidate className="text-left">
       {header}
       <p className="mt-2 mb-0 text-sm text-[var(--ink-muted)]">{t("v2.description")}</p>
+      <ul className="mt-4 mb-0 grid list-none gap-2 p-0 text-sm font-bold">
+        {[t("v2.benefit1"), t("v2.benefit2"), t("v2.benefit3")].map((benefit) => (
+          <li key={benefit} className="flex items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--accent)]" aria-hidden="true" />
+            {benefit}
+          </li>
+        ))}
+      </ul>
       {formError && (
         <Alert tone="error" className="mt-4">
           {formError}

@@ -104,7 +104,10 @@
       "back": "Quay lại",
       "successTitle": "Đã nhận yêu cầu",
       "successDescription": "Cảm ơn {name}. AWING sẽ liên hệ tư vấn. Bạn có thể tiếp tục khám phá.",
-      "continue": "Tiếp tục khám phá"
+      "continue": "Tiếp tục khám phá",
+      "benefit1": "Phân tích độ phủ theo tỉnh thành",
+      "benefit2": "Xu hướng tiếp cận theo thời gian",
+      "benefit3": "Dữ liệu nhóm địa điểm và đối tác"
     }
   },
   "errors": {
@@ -270,7 +273,7 @@
       "kpiReach": "Tiếp cận trung bình/tháng",
       "kpiPlaces": "Địa điểm phủ sóng",
       "kpiPartners": "Đối tác hạ tầng",
-      "kpiGrowth": "Tăng trưởng tiếp cận/tháng",
+      "kpiGrowth": "Tăng trưởng nhóm nổi bật/tháng",
       "kpiCtaTitle": "Từ quy mô đến cơ hội tiếp cận",
       "kpiCtaSub": "Hiểu sự thay đổi của mạng lưới và lựa chọn thời điểm phù hợp cho chiến dịch.",
       "kpiCtaLink": "Trao đổi với AWING",
@@ -321,7 +324,26 @@
       "ctaTitleB": "thương hiệu của bạn.",
       "exHeroA": "Hiểu thị trường.",
       "exHeroB": "Mở ra cơ hội kết nối.",
-      "exCtaTitle": "Từ dữ liệu đến cơ hội tiếp cận."
+      "exCtaTitle": "Từ dữ liệu đến cơ hội tiếp cận.",
+      "mapInsightSub": "Khám phá tiềm năng thị trường",
+      "mapPlacesShare": "Phân bổ địa điểm",
+      "exTrend": "Xu hướng tiếp cận",
+      "exTotalReach": "Tổng lượt tiếp cận",
+      "exAvgMonth": "Trung bình/tháng",
+      "exPeak": "Cao nhất",
+      "exCatA": "Mạng lưới theo",
+      "exCatB": "nhóm địa điểm",
+      "exCatSub": "Hiểu cơ cấu lượt tiếp cận, độ phủ và đối tác hạ tầng theo khu vực.",
+      "exPartnersA": "Hệ sinh thái",
+      "exPartnersB": "đối tác.",
+      "exPartnersSub": "Các đối tác trong mạng lưới AWING tại khu vực đang chọn.",
+      "exMatrixA": "Địa điểm theo",
+      "exMatrixB": "loại hình kinh doanh",
+      "exMatrixSub": "Tỷ trọng từng nhóm địa điểm trong mỗi khu vực.",
+      "exMatrixTotalShare": "Tổng tỷ trọng",
+      "exShareLow": "Tỷ trọng thấp",
+      "exShareHigh": "Cao",
+      "exShareOfPlaces": "Tỷ trọng địa điểm"
     }
   }
 }

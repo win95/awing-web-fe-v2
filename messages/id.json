@@ -104,7 +104,10 @@
       "back": "Kembali",
       "successTitle": "Permintaan diterima",
       "successDescription": "Terima kasih {name}. AWING akan menghubungi Anda. Anda dapat terus menjelajah.",
-      "continue": "Lanjut menjelajah"
+      "continue": "Lanjut menjelajah",
+      "benefit1": "Analisis cakupan per provinsi",
+      "benefit2": "Tren jangkauan dari waktu ke waktu",
+      "benefit3": "Data grup lokasi dan mitra"
     }
   },
   "errors": {
@@ -270,7 +273,7 @@
       "kpiReach": "Jangkauan rata-rata/bulan",
       "kpiPlaces": "Lokasi tercakup",
       "kpiPartners": "Mitra infrastruktur",
-      "kpiGrowth": "Pertumbuhan jangkauan/bulan",
+      "kpiGrowth": "Pertumbuhan grup unggulan/bulan",
       "kpiCtaTitle": "Dari skala ke peluang jangkauan",
       "kpiCtaSub": "Pahami perubahan jaringan dan pilih momen yang tepat untuk kampanye Anda.",
       "kpiCtaLink": "Bicara dengan AWING",
@@ -321,7 +324,26 @@
       "ctaTitleB": "merek Anda.",
       "exHeroA": "Pahami pasar.",
       "exHeroB": "Buka peluang koneksi.",
-      "exCtaTitle": "Dari data ke peluang jangkauan."
+      "exCtaTitle": "Dari data ke peluang jangkauan.",
+      "mapInsightSub": "Jelajahi potensi pasar",
+      "mapPlacesShare": "Distribusi lokasi",
+      "exTrend": "Tren jangkauan",
+      "exTotalReach": "Total jangkauan",
+      "exAvgMonth": "Rata-rata/bulan",
+      "exPeak": "Tertinggi",
+      "exCatA": "Jaringan menurut",
+      "exCatB": "grup lokasi",
+      "exCatSub": "Pahami struktur jangkauan, cakupan, dan mitra infrastruktur per wilayah.",
+      "exPartnersA": "Ekosistem",
+      "exPartnersB": "mitra.",
+      "exPartnersSub": "Mitra dalam jaringan AWING di wilayah terpilih.",
+      "exMatrixA": "Lokasi menurut",
+      "exMatrixB": "jenis bisnis",
+      "exMatrixSub": "Pangsa tiap grup lokasi di setiap wilayah.",
+      "exMatrixTotalShare": "Total pangsa",
+      "exShareLow": "Pangsa rendah",
+      "exShareHigh": "Tinggi",
+      "exShareOfPlaces": "Pangsa lokasi"
     }
   }
 }

@@ -356,14 +356,22 @@ export async function NetworkOverviewV2({
                     : formatPct(100, locale, 0)}
                 </p>
                 <p className="mt-2 mb-0 text-sm text-[var(--v2-muted)]">
-                  {selected ? t("common.share") : t("v2.mapCoverage")}
+                  {selected ? t("v2.kpiReach") : t("v2.mapCoverage")}
                 </p>
+                {selected && (
+                  <p className="mt-1 mb-0 text-sm font-bold text-[var(--accent)]">{t("v2.mapInsightSub")}</p>
+                )}
                 {selected ? (
                   <dl className="mt-6 grid grid-cols-3 gap-4">
                     {[
                       [t("common.reach"), formatCompact(selected.views, locale)],
-                      [t("common.places"), formatInt(selected.places, locale)],
-                      [t("common.partners"), formatInt(selected.partners, locale)],
+                      [t("v2.kpiPlaces"), formatInt(selected.places, locale)],
+                      [
+                        t("v2.mapPlacesShare"),
+                        provinces.reduce((a, x) => a + x.places, 0) > 0
+                          ? formatPct((selected.places / provinces.reduce((a, x) => a + x.places, 0)) * 100, locale)
+                          : "—",
+                      ],
                     ].map(([label, value]) => (
                       <div key={label} className="min-w-0">
                         <dd className="aw-num m-0 text-xl font-medium break-words">{value}</dd>

@@ -113,9 +113,13 @@ export async function NetworkExplorerV2({
         .reduce((sum, row) => sum + (region || row.mien ? row.places : 0), 0)
     : 0;
   const matrixCategories = categoryData?.categories.slice(0, 6) ?? [];
+  const matrixColTotal = (code: RegionCode) =>
+    matrixCategories.reduce((sum, cat) => sum + cat.byMien[code], 0);
+  const matrixShare = (cat: (typeof matrixCategories)[number], code: RegionCode) =>
+    matrixColTotal(code) > 0 ? (cat.byMien[code] / matrixColTotal(code)) * 100 : 0;
   const matrixMax = Math.max(
     0,
-    ...matrixCategories.flatMap((cat) => REGION_CODES.map((code) => cat.byMien[code]))
+    ...matrixCategories.flatMap((cat) => REGION_CODES.map((code) => matrixShare(cat, code)))
   );
 
   const partners = partnersTop?.partners ?? [];
@@ -124,10 +128,24 @@ export async function NetworkExplorerV2({
   const heading = (text: string) => (
     <h2 className="m-0 text-[28px] leading-tight font-medium tracking-tight md:text-[36px]">{text}</h2>
   );
+  const heading2 = (a: string, b: string) => (
+    <h2 className="m-0 text-[32px] leading-tight font-medium tracking-tight md:text-[44px]">
+      {a} <span className="text-[var(--accent)]">{b}</span>
+    </h2>
+  );
 
   return (
     <main id="main-content" data-product="network" data-version="v2" className="flex flex-1 flex-col bg-[var(--surface)]">
       <V2Tabs locale={locale} active="explorer" overviewLabel={t("v2.tabsOverview")} explorerLabel={t("v2.tabsExplore")} />
+
+      {/* Explore Hero (Figma 161:45769, 380px) */}
+      <Section className="flex min-h-[300px] flex-col justify-center py-14 md:min-h-[380px]">
+        <p className="m-0 text-sm font-bold text-[var(--accent)]">{scopeLabel}</p>
+        <h1 className="mt-3 mb-0 max-w-3xl text-[40px] leading-[1.12] font-medium tracking-tight text-[var(--v2-ink)] md:text-[56px]">
+          {t("v2.exHeroA")} <span className="text-[var(--accent)]">{t("v2.exHeroB")}</span>
+        </h1>
+        <p className="mt-4 mb-0 max-w-2xl text-base text-[var(--v2-muted)]">{t("v2.exSub")}</p>
+      </Section>
 
       {/* Sticky filter bar: region -> province -> time (User flow 02) */}
       <div className="sticky top-14 z-30 border-b border-[var(--v2-border)] bg-[var(--surface)]/95 backdrop-blur xl:top-[72px]">
@@ -151,22 +169,13 @@ export async function NetworkExplorerV2({
         </div>
       </div>
 
-      {/* Explore Hero (Figma 161:45769, 380px) */}
-      <Section className="flex min-h-[300px] flex-col justify-center py-14 md:min-h-[380px]">
-        <p className="m-0 text-sm font-bold text-[var(--accent)]">{scopeLabel}</p>
-        <h1 className="mt-3 mb-0 max-w-3xl text-[40px] leading-[1.12] font-medium tracking-tight text-[var(--v2-ink)] md:text-[56px]">
-          {t("v2.exHeroA")} <span className="text-[var(--accent)]">{t("v2.exHeroB")}</span>
-        </h1>
-        <p className="mt-4 mb-0 max-w-2xl text-base text-[var(--v2-muted)]">{t("v2.exSub")}</p>
-      </Section>
-
       <Section className="pb-14 md:pb-20">
 
         {/* Reach over time */}
         <div className="mt-12">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              {heading(t("v2.exReach"))}
+              {heading(t("v2.exTrend"))}
               {timeseries && (
                 <p className="mt-2 mb-0 text-sm text-[var(--v2-muted)]">
                   {t("explorer.reachSub", {
@@ -178,7 +187,7 @@ export async function NetworkExplorerV2({
               )}
             </div>
             <div className="flex gap-2 overflow-x-auto pb-1">
-              {(["day", "week", "month", "minute"] as Granularity[]).map((g) => (
+              {(["day", "week", "month"] as Granularity[]).map((g) => (
                 <V2Pill key={g} href={href({ g })} active={granularity === g}>
                   {t(`explorer.${g}`)}
                 </V2Pill>
@@ -190,15 +199,15 @@ export async function NetworkExplorerV2({
             <>
               <dl className="mt-8 grid grid-cols-2 border-t border-[var(--v2-border)] md:grid-cols-3">
                 {[
-                  [`${t("explorer.totalReach")} · ${scopeLabel}`, formatCompact(snapshot.views, locale)],
+                  [`${t("v2.exTotalReach")} · ${scopeLabel}`, formatCompact(snapshot.views, locale)],
                   [
-                    `${t("explorer.average")} · ${scopeLabel}`,
+                    `${t("v2.exAvgMonth")} · ${scopeLabel}`,
                     granularity === "minute"
                       ? t("explorer.avgPerMinute", { value: formatInt(snapshot.per_minute, locale) })
                       : t("explorer.avgPerDay", { value: formatCompact(snapshot.per_day, locale) }),
                   ],
                   [
-                    `${t("explorer.peak")} · ${t("common.nationwide")}`,
+                    `${t("v2.exPeak")} · ${t("common.nationwide")}`,
                     peak ? `${formatCompact(peak.value, locale)} · ${periodLabel(peak.period)}` : "—",
                   ],
                 ].map(([label, value]) => (
@@ -259,13 +268,11 @@ export async function NetworkExplorerV2({
 
         {/* Category structure */}
         <div className="mt-16">
-          {heading(t("v2.exCategories"))}
+          {heading2(t("v2.exCatA"), t("v2.exCatB"))}
           {places && (
             <p className="mt-2 mb-0 text-sm text-[var(--v2-muted)]">
-              {t("explorer.categoriesSub", {
-                scope: selectedProvince ? t("common.nationwide") : scopeLabel,
-                date: formatBeDate(places.date, locale),
-              })}
+              {t("v2.exCatSub")} · {selectedProvince ? t("common.nationwide") : scopeLabel} ·{" "}
+              {formatBeDate(places.date, locale)}
             </p>
           )}
           {scopedCategories.length > 0 ? (
@@ -281,12 +288,14 @@ export async function NetworkExplorerV2({
                   >
                     <p className="m-0 text-sm leading-5 font-bold">{cat.category}</p>
                     <div>
-                      <p className="aw-num m-0 text-[28px] leading-none font-medium">
-                        {formatInt(cat.scoped, locale)}
+                      <p className="aw-num m-0 text-[36px] leading-none font-medium">
+                        {classifiedScoped > 0 ? formatPct((cat.scoped / classifiedScoped) * 100, locale, 0) : "—"}
                       </p>
-                      <p className={cn("aw-num mt-2 mb-0 text-sm", index === 0 ? "text-white/85" : "text-[var(--v2-muted)]")}>
-                        {t("common.places")} ·{" "}
-                        {classifiedScoped > 0 ? formatPct((cat.scoped / classifiedScoped) * 100, locale) : "—"}
+                      <p className={cn("mt-1 mb-0 text-sm", index === 0 ? "text-white/85" : "text-[var(--v2-muted)]")}>
+                        {t("v2.exShareOfPlaces")}
+                      </p>
+                      <p className={cn("aw-num mt-3 mb-0 text-sm font-bold", index === 0 ? "text-white" : "")}>
+                        {t("common.places")} · {formatInt(cat.scoped, locale)}
                       </p>
                     </div>
                   </div>
@@ -307,9 +316,9 @@ export async function NetworkExplorerV2({
         {/* Partners + matrix */}
         <div className="mt-16">
           <div className="min-w-0">
-            {heading(t("v2.exPartners"))}
+            {heading2(t("v2.exPartnersA"), t("v2.exPartnersB"))}
             <p className="mt-2 mb-0 text-sm text-[var(--v2-muted)]">
-              {t("explorer.partnersSub", { scope: scopeLabel })}
+              {t("v2.exPartnersSub")} · {scopeLabel}
             </p>
             {partners.length > 0 ? (
               <ol className="mt-6 list-none p-0">
@@ -349,10 +358,10 @@ export async function NetworkExplorerV2({
           </div>
 
           <div className="mt-16 min-w-0">
-            {heading(t("v2.exMatrix"))}
+            {heading2(t("v2.exMatrixA"), t("v2.exMatrixB"))}
             {places && (
               <p className="mt-2 mb-0 text-sm text-[var(--v2-muted)]">
-                {t("explorer.matrixSub", { date: formatBeDate(places.date, locale) })}
+                {t("v2.exMatrixSub")} · {formatBeDate(places.date, locale)}
               </p>
             )}
             {matrixCategories.length > 0 ? (
@@ -378,20 +387,39 @@ export async function NetworkExplorerV2({
                             key={code}
                             className="aw-num rounded-md px-2 py-2 text-right font-bold"
                             style={{
-                              backgroundColor: seqColorV2(cat.byMien[code], matrixMax),
-                              color: seqTextColorV2(cat.byMien[code], matrixMax),
+                              backgroundColor: seqColorV2(matrixShare(cat, code), matrixMax),
+                              color: seqTextColorV2(matrixShare(cat, code), matrixMax),
                             }}
                           >
-                            {formatInt(cat.byMien[code], locale)}
+                            {formatPct(matrixShare(cat, code), locale, 0)}
                           </td>
                         ))}
                         <td className="aw-num py-2 pl-2 text-right font-extrabold">
-                          {formatInt(cat.places, locale)}
+                          {matrixCategories.reduce((sum, c) => sum + c.places, 0) > 0
+                            ? formatPct(
+                                (cat.places / matrixCategories.reduce((sum, c) => sum + c.places, 0)) * 100,
+                                locale,
+                                0
+                              )
+                            : "—"}
                         </td>
                       </tr>
                     ))}
+                    <tr className="font-extrabold">
+                      <td className="py-2 pr-2">{t("v2.exMatrixTotalShare")}</td>
+                      {REGION_CODES.map((code) => (
+                        <td key={code} className="aw-num px-2 py-2 text-right">
+                          {formatPct(100, locale, 0)}
+                        </td>
+                      ))}
+                      <td className="aw-num py-2 pl-2 text-right">{formatPct(100, locale, 0)}</td>
+                    </tr>
                   </tbody>
                 </table>
+                <p className="mt-2 mb-0 flex items-center justify-between text-sm text-[var(--v2-muted)]">
+                  <span>{t("v2.exShareLow")}</span>
+                  <span>{t("v2.exShareHigh")}</span>
+                </p>
               </div>
             ) : (
               <div className="mt-6">{empty}</div>
