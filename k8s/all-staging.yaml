@@ -46,6 +46,8 @@ data:
   # BE Strapi CMS (awing-web-be-v2) — service noi bo cung namespace pmo.
   STRAPI_INTERNAL_URL: http://strapi:1337
   NEXT_PUBLIC_STRAPI_URL: https://cms.awifi.vn
+  # Network/Explorer/Lead UI: v1 (hien tai) hoac v2 (Website 2.0), cung route.
+  NETWORK_VERSION: v1
   NODE_ENV: production
   HOSTNAME: 0.0.0.0
   PORT: '3000'
@@ -100,6 +102,11 @@ spec:
             configMapKeyRef:
               name: fe-config
               key: NEXT_PUBLIC_STRAPI_URL
+        - name: NETWORK_VERSION
+          valueFrom:
+            configMapKeyRef:
+              name: fe-config
+              key: NETWORK_VERSION
         - name: NODE_ENV
           valueFrom:
             configMapKeyRef:
