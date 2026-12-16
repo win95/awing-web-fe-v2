@@ -172,6 +172,20 @@ export const SEQ_COLORS = [
   "#891e16",
 ];
 
+export const SEQ_COLORS_V2 = ["#f4e7e6", "#e7bbb9", "#da8f8c", "#ce635f", "#c13732"];
+
+export function seqColorV2(value: number, max: number): string {
+  if (value <= 0 || max <= 0) return SEQ_COLORS_V2[0];
+  const ratio = Math.log10(value + 1) / Math.log10(max + 1);
+  const idx = Math.min(SEQ_COLORS_V2.length - 1, Math.max(0, Math.floor(ratio * SEQ_COLORS_V2.length)));
+  return SEQ_COLORS_V2[idx];
+}
+
+export function seqTextColorV2(value: number, max: number): string {
+  const color = seqColorV2(value, max);
+  return color === SEQ_COLORS_V2[0] || color === SEQ_COLORS_V2[1] ? "#891e16" : "#ffffff";
+}
+
 export function seqColor(value: number, max: number): string {
   if (value <= 0 || max <= 0) return SEQ_COLORS[0];
   const ratio = Math.log10(value + 1) / Math.log10(max + 1);

@@ -2,7 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { EmptyState } from "@/components/ui/EmptyState";
 import type { Locale } from "@/lib/i18n/config";
-import { formatCompact, provinceLabel, seqColor, REGION_MIEN, type ProvinceRow, type RegionCode } from "@/lib/network/shared";
+import { formatCompact, provinceLabel, seqColorV2, REGION_MIEN, type ProvinceRow, type RegionCode } from "@/lib/network/shared";
 import { ISLAND_TILES, TILE_COLS, TILE_GRID, TILE_ROWS } from "@/lib/network/tiles";
 import { cn } from "@/lib/utils";
 
@@ -23,10 +23,10 @@ export function V2Tabs({
       "inline-flex h-14 items-center border-b-2 px-1 text-[15px] whitespace-nowrap no-underline",
       isActive
         ? "border-[var(--accent)] font-bold text-[var(--accent)]"
-        : "border-transparent text-[var(--ink-muted)] hover:text-[var(--ink)]"
+        : "border-transparent text-[var(--v2-muted)] hover:text-[var(--v2-ink)]"
     );
   return (
-    <nav aria-label="Network" className="border-b border-[var(--border)] bg-[var(--surface)]">
+    <nav aria-label="Network" className="border-b border-[var(--v2-border)] bg-[var(--surface)]">
       <div className="aw-container flex gap-8 overflow-x-auto">
         <Link href={`/${locale}/network`} className={tab(active === "overview")}>
           {overviewLabel}
@@ -63,8 +63,8 @@ export function V2Pill({
       className={cn(
         "inline-flex h-11 shrink-0 items-center justify-center rounded-full border px-5 text-sm whitespace-nowrap no-underline transition-colors",
         active
-          ? "border-[#111318] bg-[#111318] font-bold text-white"
-          : "border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--ink)]"
+          ? "border-[var(--v2-ink)] bg-[var(--v2-ink)] font-bold text-white"
+          : "border-[var(--v2-control-border)] bg-[var(--surface)] text-[var(--v2-ink)] hover:border-[var(--v2-ink)]"
       )}
     >
       {children}
@@ -132,7 +132,7 @@ export function DotMap({
                   cx={cell.x * CELL + CELL / 2 + dx}
                   cy={cell.y * CELL + CELL / 2 + dy}
                   r={2.6}
-                  fill={seqColor(views, max)}
+                  fill={seqColorV2(views, max)}
                 />
               ))
             )}
@@ -153,7 +153,7 @@ export function DotMap({
             dominantBaseline="central"
             fontSize={11}
             fontWeight={700}
-            fill="#5b606b"
+            fill="var(--v2-muted)"
           >
             {island.key}
           </text>
@@ -172,7 +172,7 @@ export function Segments({ value, max }: { value: number; max: number }) {
       {[0, 1, 2, 3, 4].map((i) => (
         <span
           key={i}
-          className={cn("h-[5px] w-4 rounded-full", i < filled ? "bg-[var(--accent)]" : "bg-[var(--border)]")}
+          className={cn("h-[5px] w-4 rounded-full", i < filled ? "bg-[var(--accent)]" : "bg-[var(--v2-border)]")}
         />
       ))}
     </span>

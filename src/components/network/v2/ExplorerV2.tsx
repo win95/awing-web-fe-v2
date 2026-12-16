@@ -1,10 +1,7 @@
 import React from "react";
-import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { ArrowUpRight } from "lucide-react";
 import { Section } from "@/components/ui/Section";
 import { LeadCtaButton } from "@/components/lead/v2/LeadDialogV2";
-import { CsvDownloadV2 } from "./CsvDownloadV2";
 import { Segments, V2Empty, V2Pill, V2Tabs } from "./parts";
 import type { Locale } from "@/lib/i18n/config";
 import {
@@ -25,8 +22,8 @@ import {
   parseProvinceCode,
   parseRegion,
   provinceLabel,
-  seqColor,
-  seqTextColor,
+  seqColorV2,
+  seqTextColorV2,
   weekendLiftPct,
   REGION_CODES,
   REGION_MIEN,
@@ -34,10 +31,9 @@ import {
 } from "@/lib/network/shared";
 import { cn } from "@/lib/utils";
 
-// Website 2.0 has no Explorer page; v2 Explorer is built from User flows
-// 02 "Khám phá thị trường" (sticky tabs, filter region -> province -> time,
-// guest sees rounded numbers + relative shares) in the Tổng quan v2 visual
-// language. Same data layer and deep links as v1.
+// Explorer v2 follows Figma frame 161:45766 (Khám phá v2): hero, toolbar,
+// summary+trend, category, partners, region matrix, CTA band. No province
+// table, CSV or methodology in the design (v1 keeps them).
 type Granularity = "day" | "week" | "month" | "minute";
 
 export async function NetworkExplorerV2({
@@ -124,14 +120,6 @@ export async function NetworkExplorerV2({
 
   const partners = partnersTop?.partners ?? [];
   const partnerMax = Math.max(0, ...partners.map((p) => p.views));
-  const shownProvinces = region
-    ? provinces.filter((p) => p.mien === REGION_MIEN[region])
-    : provinces;
-  const provinceMax = Math.max(0, ...shownProvinces.map((p) => p.views));
-  const shownViews = shownProvinces.reduce((sum, p) => sum + p.views, 0);
-
-  const provinceCsvRows = shownProvinces.map((p) => [p.rank, p.province_name, p.mien, p.views, p.places, p.partners]);
-  const partnerCsvRows = partners.map((p) => [p.rank, p.workspace_name, p.business_category ?? "", p.views, p.places]);
 
   const heading = (text: string) => (
     <h2 className="m-0 text-[28px] leading-tight font-medium tracking-tight md:text-[36px]">{text}</h2>
@@ -142,7 +130,7 @@ export async function NetworkExplorerV2({
       <V2Tabs locale={locale} active="explorer" overviewLabel={t("v2.tabsOverview")} explorerLabel={t("v2.tabsExplore")} />
 
       {/* Sticky filter bar: region -> province -> time (User flow 02) */}
-      <div className="sticky top-14 z-30 border-b border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur xl:top-[72px]">
+      <div className="sticky top-14 z-30 border-b border-[var(--v2-border)] bg-[var(--surface)]/95 backdrop-blur xl:top-[72px]">
         <div className="aw-container flex flex-wrap items-center gap-x-5 gap-y-2 py-3">
           <span className="text-sm font-bold">{t("v2.filterRegion")}</span>
           <div className="order-3 flex w-full min-w-0 gap-2 overflow-x-auto pb-1 sm:order-none sm:w-auto sm:flex-1">
@@ -156,25 +144,23 @@ export async function NetworkExplorerV2({
             ))}
           </div>
           {asOfDate && (
-            <span className="hidden text-sm text-[var(--ink-muted)] sm:inline">
+            <span className="hidden text-sm text-[var(--v2-muted)] sm:inline">
               {t("common.updated", { date: formatBeDate(asOfDate, locale) })}
             </span>
           )}
-          <CsvDownloadV2
-            filename="awing-network-provinces.csv"
-            label={t("common.downloadCsv")}
-            headers={[t("common.rank"), t("common.province"), t("v2.filterRegion"), t("common.reach"), t("common.places"), t("common.partners")]}
-            rows={provinceCsvRows}
-          />
         </div>
       </div>
 
-      <Section className="py-10 md:py-14">
+      {/* Explore Hero (Figma 161:45769, 380px) */}
+      <Section className="flex min-h-[300px] flex-col justify-center py-14 md:min-h-[380px]">
         <p className="m-0 text-sm font-bold text-[var(--accent)]">{scopeLabel}</p>
-        <h1 className="mt-2 mb-0 text-[38px] leading-tight font-medium tracking-tight md:text-[52px]">
-          {t("v2.exTitle")}
+        <h1 className="mt-3 mb-0 max-w-3xl text-[40px] leading-[1.12] font-medium tracking-tight text-[var(--v2-ink)] md:text-[56px]">
+          {t("v2.exHeroA")} <span className="text-[var(--accent)]">{t("v2.exHeroB")}</span>
         </h1>
-        <p className="mt-3 mb-0 max-w-2xl text-base text-[var(--ink-muted)]">{t("v2.exSub")}</p>
+        <p className="mt-4 mb-0 max-w-2xl text-base text-[var(--v2-muted)]">{t("v2.exSub")}</p>
+      </Section>
+
+      <Section className="pb-14 md:pb-20">
 
         {/* Reach over time */}
         <div className="mt-12">
@@ -182,7 +168,7 @@ export async function NetworkExplorerV2({
             <div>
               {heading(t("v2.exReach"))}
               {timeseries && (
-                <p className="mt-2 mb-0 text-sm text-[var(--ink-muted)]">
+                <p className="mt-2 mb-0 text-sm text-[var(--v2-muted)]">
                   {t("explorer.reachSub", {
                     from: formatBeDate(timeseries.from, locale),
                     to: formatBeDate(timeseries.to, locale),
@@ -202,7 +188,7 @@ export async function NetworkExplorerV2({
 
           {snapshot && points.length > 0 ? (
             <>
-              <dl className="mt-8 grid grid-cols-2 border-t border-[var(--border)] md:grid-cols-3">
+              <dl className="mt-8 grid grid-cols-2 border-t border-[var(--v2-border)] md:grid-cols-3">
                 {[
                   [`${t("explorer.totalReach")} · ${scopeLabel}`, formatCompact(snapshot.views, locale)],
                   [
@@ -217,7 +203,7 @@ export async function NetworkExplorerV2({
                   ],
                 ].map(([label, value]) => (
                   <div key={label} className="min-w-0 p-5 md:p-7">
-                    <dt className="text-sm text-[var(--ink-muted)]">{label}</dt>
+                    <dt className="text-sm text-[var(--v2-muted)]">{label}</dt>
                     <dd className="aw-num m-0 mt-2 text-[28px] leading-none font-medium break-words md:text-[36px]">
                       {value}
                     </dd>
@@ -225,7 +211,7 @@ export async function NetworkExplorerV2({
                 ))}
               </dl>
               <div
-                className="mt-4 flex h-52 items-end gap-1 border-b border-[var(--border)] md:gap-1.5"
+                className="mt-4 flex h-52 items-end gap-1 border-b border-[var(--v2-border)] md:gap-1.5"
                 role="img"
                 aria-label={t("v2.exReach")}
               >
@@ -247,16 +233,16 @@ export async function NetworkExplorerV2({
                   </div>
                 ))}
               </div>
-              <div className="aw-num mt-2 flex justify-between text-xs text-[var(--ink-muted)]">
+              <div className="aw-num mt-2 flex justify-between text-xs text-[var(--v2-muted)]">
                 <span>{chartPoints[0] ? periodLabel(chartPoints[0].period) : ""}</span>
                 <span>{chartPoints.length > 2 ? periodLabel(chartPoints[Math.floor(chartPoints.length / 2)].period) : ""}</span>
                 <span>{chartPoints.length > 0 ? periodLabel(chartPoints[chartPoints.length - 1].period) : ""}</span>
               </div>
               {granularity === "minute" && (
-                <p className="mt-4 mb-0 text-sm text-[var(--ink-muted)]">{t("explorer.minuteNote")}</p>
+                <p className="mt-4 mb-0 text-sm text-[var(--v2-muted)]">{t("explorer.minuteNote")}</p>
               )}
               {(region || selectedProvince) && (
-                <p className="mt-2 mb-0 text-sm text-[var(--ink-muted)]">{t("explorer.trendNationwideNote")}</p>
+                <p className="mt-2 mb-0 text-sm text-[var(--v2-muted)]">{t("explorer.trendNationwideNote")}</p>
               )}
               {lift != null && Math.abs(lift) >= 1 && (
                 <p className="mt-4 mb-0 font-bold">
@@ -275,7 +261,7 @@ export async function NetworkExplorerV2({
         <div className="mt-16">
           {heading(t("v2.exCategories"))}
           {places && (
-            <p className="mt-2 mb-0 text-sm text-[var(--ink-muted)]">
+            <p className="mt-2 mb-0 text-sm text-[var(--v2-muted)]">
               {t("explorer.categoriesSub", {
                 scope: selectedProvince ? t("common.nationwide") : scopeLabel,
                 date: formatBeDate(places.date, locale),
@@ -289,8 +275,8 @@ export async function NetworkExplorerV2({
                   <div
                     key={cat.category}
                     className={cn(
-                      "flex min-h-[168px] flex-col justify-between rounded-3xl p-5",
-                      index === 0 ? "bg-[var(--accent)] text-white" : "bg-[#fdf3f2]"
+                      "flex min-h-[168px] flex-col justify-between rounded-[24px] p-5",
+                      index === 0 ? "bg-[var(--accent)] text-white" : "bg-[var(--v2-region-card)]"
                     )}
                   >
                     <p className="m-0 text-sm leading-5 font-bold">{cat.category}</p>
@@ -298,7 +284,7 @@ export async function NetworkExplorerV2({
                       <p className="aw-num m-0 text-[28px] leading-none font-medium">
                         {formatInt(cat.scoped, locale)}
                       </p>
-                      <p className={cn("aw-num mt-2 mb-0 text-sm", index === 0 ? "text-white/85" : "text-[var(--ink-muted)]")}>
+                      <p className={cn("aw-num mt-2 mb-0 text-sm", index === 0 ? "text-white/85" : "text-[var(--v2-muted)]")}>
                         {t("common.places")} ·{" "}
                         {classifiedScoped > 0 ? formatPct((cat.scoped / classifiedScoped) * 100, locale) : "—"}
                       </p>
@@ -306,7 +292,7 @@ export async function NetworkExplorerV2({
                   </div>
                 ))}
               </div>
-              <p className="mt-3 mb-0 text-sm text-[var(--ink-muted)]">
+              <p className="mt-3 mb-0 text-sm text-[var(--v2-muted)]">
                 {t("explorer.categoryNote", {
                   total: formatInt(classifiedScoped, locale),
                   unclassified: formatInt(unclassifiedScoped, locale),
@@ -319,10 +305,10 @@ export async function NetworkExplorerV2({
         </div>
 
         {/* Partners + matrix */}
-        <div className="mt-16 grid grid-cols-[minmax(0,1fr)] items-start gap-10 xl:grid-cols-[minmax(0,1fr)_520px]">
+        <div className="mt-16">
           <div className="min-w-0">
             {heading(t("v2.exPartners"))}
-            <p className="mt-2 mb-0 text-sm text-[var(--ink-muted)]">
+            <p className="mt-2 mb-0 text-sm text-[var(--v2-muted)]">
               {t("explorer.partnersSub", { scope: scopeLabel })}
             </p>
             {partners.length > 0 ? (
@@ -330,9 +316,9 @@ export async function NetworkExplorerV2({
                 {partners.map((partner) => (
                   <li
                     key={partner.workspace_id}
-                    className="flex min-h-16 items-center gap-4 border-b border-[var(--border)] py-3"
+                    className="flex min-h-16 items-center gap-4 border-b border-[var(--v2-border)] py-3"
                   >
-                    <span className="aw-num w-7 shrink-0 text-sm text-[var(--ink-muted)]">
+                    <span className="aw-num w-7 shrink-0 text-sm text-[var(--v2-muted)]">
                       {String(partner.rank).padStart(2, "0")}
                     </span>
                     {partnerLogos.get(normalizeBrandName(partner.workspace_name)) && (
@@ -346,7 +332,7 @@ export async function NetworkExplorerV2({
                     )}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{partner.workspace_name}</span>
-                      <span className="block truncate text-sm text-[var(--ink-muted)]">
+                      <span className="block truncate text-sm text-[var(--v2-muted)]">
                         {partner.business_category ?? "—"} · {formatInt(partner.places, locale)} {t("common.places")}
                       </span>
                     </span>
@@ -362,10 +348,10 @@ export async function NetworkExplorerV2({
             )}
           </div>
 
-          <div className="min-w-0">
+          <div className="mt-16 min-w-0">
             {heading(t("v2.exMatrix"))}
             {places && (
-              <p className="mt-2 mb-0 text-sm text-[var(--ink-muted)]">
+              <p className="mt-2 mb-0 text-sm text-[var(--v2-muted)]">
                 {t("explorer.matrixSub", { date: formatBeDate(places.date, locale) })}
               </p>
             )}
@@ -373,7 +359,7 @@ export async function NetworkExplorerV2({
               <div className="mt-6 overflow-x-auto">
                 <table className="w-full min-w-[440px] border-separate border-spacing-1 text-sm">
                   <thead>
-                    <tr className="text-left text-[var(--ink-muted)]">
+                    <tr className="text-left text-[var(--v2-muted)]">
                       <th className="py-1 pr-2 font-bold">{t("common.category")}</th>
                       {REGION_CODES.map((code) => (
                         <th key={code} className="px-2 py-1 text-right font-bold">
@@ -392,8 +378,8 @@ export async function NetworkExplorerV2({
                             key={code}
                             className="aw-num rounded-md px-2 py-2 text-right font-bold"
                             style={{
-                              backgroundColor: seqColor(cat.byMien[code], matrixMax),
-                              color: seqTextColor(cat.byMien[code], matrixMax),
+                              backgroundColor: seqColorV2(cat.byMien[code], matrixMax),
+                              color: seqTextColorV2(cat.byMien[code], matrixMax),
                             }}
                           >
                             {formatInt(cat.byMien[code], locale)}
@@ -413,116 +399,13 @@ export async function NetworkExplorerV2({
           </div>
         </div>
 
-        {/* Provinces */}
-        <div className="mt-16">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            {heading(`${t("v2.exProvinces")} · ${scopeLabel}`)}
-            {provincesTop && (
-              <span className="text-sm text-[var(--ink-muted)]">
-                {t("explorer.provincesMeta", {
-                  count: shownProvinces.length,
-                  from: formatBeDate(provincesTop.from, locale),
-                  to: formatBeDate(provincesTop.to, locale),
-                })}
-              </span>
-            )}
-          </div>
-          {shownProvinces.length > 0 ? (
-            <div className="mt-6 overflow-x-auto">
-              <table className="w-full min-w-[640px] border-collapse text-[15px]">
-                <thead>
-                  <tr className="border-b border-[var(--border)] text-left text-sm text-[var(--ink-muted)]">
-                    <th className="py-2 pr-3 font-bold">{t("common.rank")}</th>
-                    <th className="py-2 pr-3 font-bold">{t("common.province")}</th>
-                    <th className="py-2 pr-3 font-bold">{t("common.reach")}</th>
-                    <th className="py-2 pr-3 text-right font-bold">{t("common.places")}</th>
-                    <th className="py-2 pr-3 text-right font-bold">{t("common.partners")}</th>
-                    <th className="py-2 text-right font-bold">{t("common.share")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {shownProvinces.map((province) => (
-                    <tr
-                      key={province.province_code}
-                      className={cn(
-                        "border-b border-[var(--border)]",
-                        province.province_code === selectedProvince?.province_code && "bg-[#fdf3f2]"
-                      )}
-                    >
-                      <td className="aw-num py-3 pr-3 text-[var(--ink-muted)]">
-                        {String(province.rank).padStart(2, "0")}
-                      </td>
-                      <td className="py-3 pr-3 font-medium whitespace-nowrap">
-                        <Link
-                          href={href({ province: province.province_code, region: null })}
-                          className="inline-flex items-center gap-1 text-[var(--ink)] no-underline hover:text-[var(--accent)]"
-                        >
-                          {provinceLabel(province.province_name, locale)}
-                          <ArrowUpRight className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden="true" />
-                        </Link>
-                      </td>
-                      <td className="py-3 pr-3">
-                        <span className="flex items-center gap-3">
-                          <Segments value={province.views} max={provinceMax} />
-                          <span className="aw-num font-bold whitespace-nowrap">
-                            {formatCompact(province.views, locale)}
-                          </span>
-                        </span>
-                      </td>
-                      <td className="aw-num py-3 pr-3 text-right">{formatInt(province.places, locale)}</td>
-                      <td className="aw-num py-3 pr-3 text-right">{formatInt(province.partners, locale)}</td>
-                      <td className="aw-num py-3 text-right">
-                        {shownViews > 0 ? formatPct((province.views / shownViews) * 100, locale) : "—"}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <div className="mt-6">{empty}</div>
-          )}
-        </div>
-
-        {/* Lead + CSV */}
-        <div className="mt-14 flex flex-col gap-5 rounded-3xl bg-[#fdf3f2] px-6 py-8 md:flex-row md:items-center md:justify-between md:px-10">
+        {/* Explore CTA Band (Figma) */}
+        <div className="mt-16 flex flex-col gap-5 rounded-[24px] bg-[var(--v2-region-card)] px-6 py-10 md:flex-row md:items-center md:justify-between md:px-10">
           <div>
-            <h2 className="m-0 text-2xl font-medium">{t("v2.exLeadTitle")}</h2>
-            <p className="mt-1 mb-0 text-sm text-[var(--ink-muted)]">{t("v2.exLeadSub")}</p>
+            <h2 className="m-0 text-[28px] leading-tight font-medium tracking-tight text-[var(--v2-ink)] md:text-[36px]">{t("v2.exCtaTitle")}</h2>
+            <p className="mt-2 mb-0 text-sm text-[var(--v2-muted)]">{t("v2.exLeadSub")}</p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <LeadCtaButton source="network-v2-explorer" label={t("v2.ctaLead")} />
-            <CsvDownloadV2
-              filename="awing-network-provinces.csv"
-              label={t("explorer.downloadProvinces")}
-              headers={[t("common.rank"), t("common.province"), t("v2.filterRegion"), t("common.reach"), t("common.places"), t("common.partners")]}
-              rows={provinceCsvRows}
-            />
-            <CsvDownloadV2
-              filename="awing-network-partners.csv"
-              label={t("explorer.downloadPartners")}
-              headers={[t("common.rank"), t("common.partner"), t("common.category"), t("common.reach"), t("common.places")]}
-              rows={partnerCsvRows}
-            />
-          </div>
-        </div>
-
-        {/* Methodology */}
-        <div id="methodology" className="mt-10 scroll-mt-36 rounded-3xl border border-[var(--border)] p-6 md:p-10">
-          {heading(t("v2.exMethodology"))}
-          <div className="mt-6 grid gap-6 md:grid-cols-3">
-            {(
-              [
-                ["methodology.reachTitle", "methodology.reach"],
-                ["methodology.placesTitle", "methodology.places"],
-                ["methodology.minuteTitle", "methodology.minute"],
-              ] as const
-            ).map(([titleKey, bodyKey]) => (
-              <p key={titleKey} className="m-0 text-[15px] leading-6 text-[var(--ink-muted)]">
-                <strong className="text-[var(--ink)]">{t(titleKey)}</strong> {t(bodyKey)}
-              </p>
-            ))}
-          </div>
+          <LeadCtaButton source="network-v2-explorer" label={t("v2.ctaLead")} />
         </div>
       </Section>
     </main>

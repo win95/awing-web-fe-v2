@@ -74,7 +74,7 @@ export async function NetworkOverviewV2({
     code === "Bac" ? t("common.north") : code === "Trung" ? t("common.central") : t("common.south");
   const empty = <V2Empty title={t("common.emptyTitle")} description={t("common.emptyDesc")} />;
   const periodNote = period ? (
-    <span className="text-sm text-[var(--ink-muted)]">{t("v2.periodAvg", period)}</span>
+    <span className="text-sm text-[var(--v2-muted)]">{t("v2.periodAvg", period)}</span>
   ) : null;
 
   const regions = aggregateRegions(provinces);
@@ -110,7 +110,7 @@ export async function NetworkOverviewV2({
           <V2Title a={t("v2.regionsTitleA")} b={t("v2.regionsTitleB")} />
           {periodNote}
         </div>
-        <p className="mt-3 mb-0 text-base text-[var(--ink-muted)]">{t("v2.regionsSub")}</p>
+        <p className="mt-3 mb-0 text-base text-[var(--v2-muted)]">{t("v2.regionsSub")}</p>
         {provinces.length > 0 ? (
           <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)_minmax(0,380px)]">
             <div className="flex min-w-0 flex-col items-start gap-5">
@@ -142,12 +142,12 @@ export async function NetworkOverviewV2({
                 ].map(([label, value]) => (
                   <div key={label} className="min-w-0">
                     <dd className="aw-num m-0 text-2xl font-medium break-words">{value}</dd>
-                    <dt className="mt-1 text-sm text-[var(--ink-muted)]">{label}</dt>
+                    <dt className="mt-1 text-sm text-[var(--v2-muted)]">{label}</dt>
                   </div>
                 ))}
               </dl>
             </div>
-            <div className="relative flex min-h-[380px] flex-col justify-between overflow-hidden rounded-3xl bg-[#fdecea] p-8">
+            <div className="relative flex min-h-[380px] flex-col justify-between overflow-hidden rounded-[24px] bg-[var(--v2-region-art)] p-8">
               {/* eslint-disable-next-line @next/next/no-img-element -- decorative brand asset */}
               <img src={BRAND_ASSETS.symbol.color} alt="" aria-hidden="true" className="pointer-events-none absolute -right-10 -bottom-14 w-64 opacity-[0.08]" />
               <div>
@@ -157,16 +157,16 @@ export async function NetworkOverviewV2({
                 <p className="aw-num mt-2 mb-0 text-[56px] leading-none font-medium text-[var(--accent)]">
                   {formatPct(activeRegion?.sharePct ?? 100, locale, 0)}
                 </p>
-                <p className="mt-2 mb-0 text-sm text-[var(--ink-muted)]">{t("v2.regionsShare")}</p>
+                <p className="mt-2 mb-0 text-sm text-[var(--v2-muted)]">{t("v2.regionsShare")}</p>
               </div>
               <div>
-                <p className="m-0 text-sm text-[var(--ink-muted)]">{t("common.provinces")}</p>
+                <p className="m-0 text-sm text-[var(--v2-muted)]">{t("common.provinces")}</p>
                 <p className="aw-num mt-1 mb-0 text-[28px] font-medium">
                   {activeRegion?.provinces ?? provinces.length}/{provinces.length}
                 </p>
               </div>
             </div>
-            <div className="relative hidden min-h-[380px] overflow-hidden rounded-3xl bg-[#fdecea] lg:block">
+            <div className="relative hidden min-h-[380px] overflow-hidden rounded-[24px] bg-[var(--v2-region-art)] lg:block">
               {heroImages.regions ? (
                 // eslint-disable-next-line @next/next/no-img-element -- config-supplied hero photo
                 <img src={heroImages.regions} alt="" className="absolute inset-0 h-full w-full object-cover" />
@@ -196,13 +196,13 @@ export async function NetworkOverviewV2({
         </div>
         {snapshot ? (
           <>
-            <div className="mt-10 grid grid-cols-2 border-t border-[var(--border)] lg:grid-cols-4">
+            <div className="mt-10 grid grid-cols-2 border-t border-[var(--v2-border)] lg:grid-cols-4">
               {kpis.map((kpi) => (
                 <div
                   key={kpi.label}
                   className={cn("min-w-0 p-6 md:p-8", kpi.accent ? "bg-[var(--accent)] text-white" : "bg-[var(--surface)]")}
                 >
-                  <p className={cn("m-0 flex items-center gap-1.5 text-sm", kpi.accent ? "text-white/85" : "text-[var(--ink-muted)]")}>
+                  <p className={cn("m-0 flex items-center gap-1.5 text-sm", kpi.accent ? "text-white/85" : "text-[var(--v2-muted)]")}>
                     {kpi.label}
                     <Info className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   </p>
@@ -212,10 +212,10 @@ export async function NetworkOverviewV2({
                 </div>
               ))}
             </div>
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-[#fdf3f2] px-6 py-7 md:px-10">
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-[24px] bg-[var(--v2-region-card)] px-6 py-7 md:px-10">
               <div>
                 <p className="m-0 text-xl font-medium">{t("v2.kpiCtaTitle")}</p>
-                <p className="mt-1 mb-0 text-sm text-[var(--ink-muted)]">{t("v2.kpiCtaSub")}</p>
+                <p className="mt-1 mb-0 text-sm text-[var(--v2-muted)]">{t("v2.kpiCtaSub")}</p>
               </div>
               <LeadCtaButton source="network-v2-kpi" label={t("v2.kpiCtaLink")} variant="text" />
             </div>
@@ -232,7 +232,7 @@ export async function NetworkOverviewV2({
           {partners.length > 0 && (
             <p className="m-0 flex items-baseline gap-2">
               <span className="aw-num text-[44px] leading-none font-medium">{partners.length}</span>
-              <span className="text-sm text-[var(--ink-muted)]">
+              <span className="text-sm text-[var(--v2-muted)]">
                 {t("v2.brandsCount", { groups: brandCategories.length })}
               </span>
             </p>
@@ -249,7 +249,7 @@ export async function NetworkOverviewV2({
             </div>
             <div
               id="brands"
-              className="relative mt-5 flex min-h-[320px] scroll-mt-24 flex-col justify-end overflow-hidden rounded-3xl bg-gradient-to-br from-[#3a2320] via-[#6e2b24] to-[#a12721] p-6 text-white md:min-h-[420px] md:p-10"
+              className="relative mt-5 flex min-h-[320px] scroll-mt-24 flex-col justify-end overflow-hidden rounded-[24px] bg-gradient-to-br from-[#3a2320] via-[#6e2b24] to-[#a12721] p-6 text-white md:min-h-[420px] md:p-10"
             >
               {heroImages.brands ? (
                 // eslint-disable-next-line @next/next/no-img-element -- config-supplied hero photo
@@ -270,7 +270,7 @@ export async function NetworkOverviewV2({
               {brandPartners.slice(0, 10).map((partner) => (
                 <div
                   key={partner.workspace_id}
-                  className="flex min-h-16 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 text-center"
+                  className="flex min-h-16 items-center justify-center rounded-xl border border-[var(--v2-border)] bg-[var(--surface)] px-3 py-3 text-center"
                   title={`${t("common.reach")}: ${formatCompact(partner.views, locale)} · ${t("common.places")}: ${formatInt(partner.places, locale)}`}
                 >
                   {partnerLogos.get(normalizeBrandName(partner.workspace_name)) ? (
@@ -311,18 +311,18 @@ export async function NetworkOverviewV2({
           {periodNote}
         </div>
         {provinces.length > 0 ? (
-          <div className="mt-10 rounded-3xl border border-[var(--border)] p-6 md:p-10">
+          <div className="mt-10 rounded-[24px] border border-[var(--v2-border)] p-6 md:p-10">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
                 <h3 className="m-0 text-2xl font-medium">{t("v2.mapCount", { count: provinces.length })}</h3>
-                <p className="mt-2 mb-0 flex items-center gap-2 text-sm text-[var(--ink-muted)]">
+                <p className="mt-2 mb-0 flex items-center gap-2 text-sm text-[var(--v2-muted)]">
                   <Sparkles className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
                   {t("v2.mapHint")}
                 </p>
               </div>
               <Link
                 href={`/${locale}/network/explorer`}
-                className="inline-flex min-h-11 items-center gap-3 rounded-full border border-[var(--border-strong)] py-1 pr-1 pl-5 text-sm font-bold text-[var(--ink)] no-underline hover:border-[var(--ink)]"
+                className="inline-flex min-h-11 items-center gap-3 rounded-full border border-[var(--v2-control-border)] py-1 pr-1 pl-5 text-sm font-bold text-[var(--v2-ink)] no-underline hover:border-[var(--v2-ink)]"
               >
                 {t("v2.mapPick")}
                 <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--accent)] text-white">
@@ -341,9 +341,9 @@ export async function NetworkOverviewV2({
                 ariaLabel={t("common.mapAria")}
                 className="mx-auto block h-auto max-h-[560px] w-full max-w-[300px]"
               />
-              <div className="rounded-3xl bg-[var(--surface-subtle)] p-7 md:p-9">
+              <div className="rounded-[24px] bg-[var(--surface-subtle)] p-7 md:p-9">
                 {period && (
-                  <p className="m-0 text-xs text-[var(--ink-muted)]">{t("v2.periodAvg", period)}</p>
+                  <p className="m-0 text-xs text-[var(--v2-muted)]">{t("v2.periodAvg", period)}</p>
                 )}
                 <h3 className="mt-2 mb-0 text-2xl font-medium">
                   {selected ? provinceLabel(selected.province_name, locale) : t("v2.mapNationwide")}
@@ -355,7 +355,7 @@ export async function NetworkOverviewV2({
                       : "—"
                     : formatPct(100, locale, 0)}
                 </p>
-                <p className="mt-2 mb-0 text-sm text-[var(--ink-muted)]">
+                <p className="mt-2 mb-0 text-sm text-[var(--v2-muted)]">
                   {selected ? t("common.share") : t("v2.mapCoverage")}
                 </p>
                 {selected ? (
@@ -367,12 +367,12 @@ export async function NetworkOverviewV2({
                     ].map(([label, value]) => (
                       <div key={label} className="min-w-0">
                         <dd className="aw-num m-0 text-xl font-medium break-words">{value}</dd>
-                        <dt className="mt-1 text-sm text-[var(--ink-muted)]">{label}</dt>
+                        <dt className="mt-1 text-sm text-[var(--v2-muted)]">{label}</dt>
                       </div>
                     ))}
                   </dl>
                 ) : (
-                  <p className="mt-4 mb-0 max-w-md text-[15px] leading-6 text-[var(--ink-muted)]">
+                  <p className="mt-4 mb-0 max-w-md text-[15px] leading-6 text-[var(--v2-muted)]">
                     {t("v2.mapDesc")}
                   </p>
                 )}
@@ -383,7 +383,7 @@ export async function NetworkOverviewV2({
                         ? `/${locale}/network/explorer?province=${selected.province_code}`
                         : `/${locale}/network/explorer`
                     }
-                    className="text-sm font-bold text-[var(--ink)] no-underline hover:underline"
+                    className="text-sm font-bold text-[var(--v2-ink)] no-underline hover:underline"
                   >
                     {selected
                       ? t("v2.mapExploreProvince", { province: provinceLabel(selected.province_name, locale) })
@@ -392,7 +392,7 @@ export async function NetworkOverviewV2({
                   {selected && (
                     <Link
                       href={`${href({ province: null })}#infrastructure`}
-                      className="text-sm text-[var(--ink-muted)] no-underline hover:underline"
+                      className="text-sm text-[var(--v2-muted)] no-underline hover:underline"
                     >
                       {t("overview.clearSelection")}
                     </Link>
@@ -400,9 +400,9 @@ export async function NetworkOverviewV2({
                 </p>
               </div>
             </div>
-            <div className="mt-8 border-t border-[var(--border)] pt-5">
-              <p className="m-0 text-sm text-[var(--ink-muted)]">{t("v2.legendReach")}</p>
-              <div className="mt-2 flex items-center justify-between gap-4 text-sm text-[var(--ink-muted)]">
+            <div className="mt-8 border-t border-[var(--v2-border)] pt-5">
+              <p className="m-0 text-sm text-[var(--v2-muted)]">{t("v2.legendReach")}</p>
+              <div className="mt-2 flex items-center justify-between gap-4 text-sm text-[var(--v2-muted)]">
                 <span>{t("v2.legendSmall")}</span>
                 <span className="flex gap-1" aria-hidden="true">
                   {SEQ_COLORS.map((color) => (
@@ -428,18 +428,18 @@ export async function NetworkOverviewV2({
           <>
             <ol className="mt-10 grid list-none gap-x-14 p-0 md:grid-cols-2">
               {provinces.slice(0, 10).map((province) => (
-                <li key={province.province_code} className="border-b border-[var(--border)]">
+                <li key={province.province_code} className="border-b border-[var(--v2-border)]">
                   <Link
                     href={`${href({ province: province.province_code })}#infrastructure`}
-                    className="flex min-h-16 items-center gap-5 py-3 text-[var(--ink)] no-underline hover:text-[var(--accent)]"
+                    className="flex min-h-16 items-center gap-5 py-3 text-[var(--v2-ink)] no-underline hover:text-[var(--accent)]"
                   >
-                    <span className="aw-num w-7 shrink-0 text-sm text-[var(--ink-muted)]">
+                    <span className="aw-num w-7 shrink-0 text-sm text-[var(--v2-muted)]">
                       {String(province.rank).padStart(2, "0")}
                     </span>
                     <span className="min-w-0 flex-1 truncate font-medium">
                       {provinceLabel(province.province_name, locale)}
                     </span>
-                    <span className="aw-num hidden text-sm text-[var(--ink-muted)] sm:inline">
+                    <span className="aw-num hidden text-sm text-[var(--v2-muted)] sm:inline">
                       {formatCompact(province.views, locale)}
                     </span>
                     <Segments value={province.views} max={maxViews} />
@@ -448,13 +448,13 @@ export async function NetworkOverviewV2({
                 </li>
               ))}
             </ol>
-            <div className="mt-8 flex flex-wrap items-center justify-between gap-5 rounded-3xl bg-[#fdf3f2] px-6 py-8 md:px-10">
+            <div className="mt-8 flex flex-wrap items-center justify-between gap-5 rounded-[24px] bg-[var(--v2-region-card)] px-6 py-8 md:px-10">
               <div>
                 <p className="m-0 text-xs font-extrabold tracking-[0.14em] text-[var(--accent)]">
                   {t("v2.top10CtaEyebrow")}
                 </p>
                 <p className="mt-2 mb-0 text-2xl font-medium">{t("v2.top10CtaTitle")}</p>
-                <p className="mt-1 mb-0 text-sm text-[var(--ink-muted)]">{t("v2.top10CtaSub")}</p>
+                <p className="mt-1 mb-0 text-sm text-[var(--v2-muted)]">{t("v2.top10CtaSub")}</p>
               </div>
               <LeadCtaButton source="network-v2-top10" label={t("v2.top10CtaButton")} />
             </div>
@@ -462,11 +462,11 @@ export async function NetworkOverviewV2({
         ) : (
           <div className="mt-8">{empty}</div>
         )}
-        <p className="mt-8 mb-0 flex flex-wrap items-center gap-2 text-sm text-[var(--ink-muted)]">
+        <p className="mt-8 mb-0 flex flex-wrap items-center gap-2 text-sm text-[var(--v2-muted)]">
           <Info className="h-4 w-4 shrink-0" aria-hidden="true" />
           {t("v2.footnote")}
           <Link
-            href={`/${locale}/network/explorer#methodology`}
+            href={`/${locale}/network/explorer`}
             className="font-bold text-[var(--link)] no-underline hover:underline"
           >
             {t("overview.methodology")}
@@ -476,7 +476,7 @@ export async function NetworkOverviewV2({
 
       {/* CTA Banner — Figma 114:24372: banner photo, light scrim, two-tone headline */}
       <Section className="pb-14 md:pb-20">
-        <div className="relative flex min-h-[420px] flex-col justify-center overflow-hidden rounded-3xl px-6 py-12 md:min-h-[520px] md:px-16">
+        <div className="relative flex min-h-[420px] flex-col justify-center overflow-hidden rounded-[24px] px-6 py-12 md:min-h-[520px] md:px-16">
           {/* eslint-disable-next-line @next/next/no-img-element -- Figma banner asset in public/ */}
           <img src="/assets/network-v2/cta-banner.jpg" alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" />
           <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-white/95 via-white/85 via-45% to-transparent to-80%" />
