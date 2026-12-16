@@ -4,9 +4,7 @@ import { getMessages } from "next-intl/server";
 import { ToastProvider } from "@/components/ui/Toast";
 import { LocaleRoutesProvider } from "@/lib/i18n/LocaleRoutesContext";
 import { UnlockProvider } from "@/lib/unlock/UnlockContext";
-import { LeadDialogProvider } from "@/components/lead/v1/LeadDialog";
 import { LeadDialogProviderV2 } from "@/components/lead/v2/LeadDialogV2";
-import { getNetworkVersion } from "@/lib/network/version";
 import { Header } from "@/components/common/Header";
 import { Footer } from "@/components/common/Footer";
 import { LanguageBanner } from "@/components/common/LanguageBanner";
@@ -30,7 +28,7 @@ export default async function LocaleLayout({
   const marketConfig = resolveMarketFromHost(host);
   const market = (headersList.get("x-market") as Market) || marketConfig.code;
   const auth = await getAuthState();
-  const LeadProvider = getNetworkVersion() === "v2" ? LeadDialogProviderV2 : LeadDialogProvider;
+  const LeadProvider = LeadDialogProviderV2;
 
   return (
     <NextIntlClientProvider locale={locale} messages={messages}>
