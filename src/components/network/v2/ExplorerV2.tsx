@@ -16,7 +16,6 @@ import {
   aggregateCategories,
   formatBeDate,
   formatBeDateShort,
-  formatCompact,
   formatInt,
   formatPct,
   parseProvinceCode,
@@ -30,6 +29,8 @@ import {
   type RegionCode,
 } from "@/lib/network/shared";
 import { cn } from "@/lib/utils";
+import { ChevronDown, Lock } from "lucide-react";
+import { getAuthState } from "@/lib/auth/temp-session";
 
 // Explorer v2 follows Figma frame 161:45766 (Khám phá v2): hero, toolbar,
 // summary+trend, category, partners, region matrix, CTA band. No province
@@ -47,16 +48,31 @@ export async function NetworkExplorerV2({
   const locale: Locale = localeParam === "en" || localeParam === "id" ? localeParam : "vi";
   const query = await searchParams;
   const t = await getTranslations({ locale, namespace: "network" });
+  const auth = await getAuthState();
+  const isAccount = auth.tier === "account";
   const region = parseRegion(query.region);
   const provinceCode = parseProvinceCode(query.province);
-  const granularity: Granularity =
-    query.g === "week" || query.g === "month" || query.g === "minute" ? query.g : "day";
+  // Guest locks (Figma): month granularity + current month only; account unlocks both.
+  const granularity: Granularity = !isAccount
+    ? "month"
+    : query.g === "week" || query.g === "month" ? query.g : "day";
+  const now = new Date();
+  const monthOptions = Array.from({ length: 6 }, (_, i) => {
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1));
+    return d.toISOString().slice(0, 7);
+  });
+  const currentMonth = monthOptions[0];
+  const selectedMonth = isAccount && typeof query.month === "string" && monthOptions.includes(query.month) ? query.month : currentMonth;
+  const monthLabel = (ym: string) => {
+    const [y, m] = ym.split("-");
+    return t("v2.monthOption", { month: Number(m), year: y });
+  };
 
   const [snapshot, provincesTop, partnersTop, timeseries, places, partnerLogos] = await Promise.all([
     getSnapshot({ region: region ?? undefined, province: provinceCode ?? undefined }),
     getProvincesTop(),
     getPartnersTop({ region: region ?? undefined, province: provinceCode ?? undefined }),
-    getTimeseries(granularity === "minute" ? "day" : granularity),
+    getTimeseries(granularity),
     getPlacesByCategoryMien(),
     getPartnerLogos(locale),
   ]);
@@ -75,27 +91,27 @@ export async function NetworkExplorerV2({
   const asOfDate = snapshot?.asOf.date ?? provincesTop?.asOf.date ?? partnersTop?.as_of ?? null;
   const empty = <V2Empty title={t("common.emptyTitle")} description={t("common.emptyDesc")} />;
 
-  const href = (patch: Partial<Record<"region" | "province" | "g", string | null>>) => {
+  const href = (patch: Partial<Record<"region" | "province" | "g" | "month", string | null>>) => {
     const next = new URLSearchParams();
-    const state = { region, province: provinceCode, g: granularity, ...patch };
+    const state = { region, province: provinceCode, g: granularity, month: selectedMonth, ...patch };
     if (state.region) next.set("region", state.region);
     if (state.province) next.set("province", state.province);
     if (state.g && state.g !== "day") next.set("g", state.g);
+    if (state.month && state.month !== currentMonth) next.set("month", state.month);
     const qs = next.toString();
     return `/${locale}/network/explorer${qs ? `?${qs}` : ""}`;
   };
 
-  const points = timeseries?.points ?? [];
-  const chartPoints = points.map((point) => ({
-    period: point.period,
-    value: granularity === "minute" ? point.value / 1440 : point.value,
-  }));
+  const allPoints = timeseries?.points ?? [];
+  // Account month filter applies to returned BE window (30 days); older months may be empty.
+  const points = isAccount ? allPoints.filter((point) => point.period.startsWith(selectedMonth)) : allPoints;
+  const chartPoints = points.map((point) => ({ period: point.period, value: point.value }));
   const chartMax = Math.max(0, ...chartPoints.map((p) => p.value));
   const peak = chartPoints.reduce<(typeof chartPoints)[number] | null>(
     (best, point) => (best == null || point.value > best.value ? point : best),
     null
   );
-  const lift = granularity === "day" || granularity === "minute" ? weekendLiftPct(points) : null;
+  const lift = isAccount && granularity === "day" ? weekendLiftPct(points) : null;
   const periodLabel = (period: string) =>
     granularity === "month" ? period : formatBeDateShort(period);
 
@@ -186,29 +202,70 @@ export async function NetworkExplorerV2({
                 </p>
               )}
             </div>
-            <div className="flex gap-2 overflow-x-auto pb-1">
-              {(["day", "week", "month"] as Granularity[]).map((g) => (
-                <V2Pill key={g} href={href({ g })} active={granularity === g}>
-                  {t(`explorer.${g}`)}
-                </V2Pill>
-              ))}
+            <div className="flex flex-wrap gap-2">
+              <details className="relative">
+                <summary className="flex h-11 cursor-pointer list-none items-center gap-2 rounded-full border border-[var(--v2-control-border)] px-4 text-sm font-bold [&::-webkit-details-marker]:hidden">
+                  {monthLabel(selectedMonth)}<ChevronDown className="h-4 w-4" aria-hidden="true" />
+                </summary>
+                <div className="absolute right-0 z-40 mt-2 w-72 rounded-[16px] border border-[var(--v2-border)] bg-[var(--surface)] p-2 shadow-xl">
+                  {monthOptions.map((ym) => {
+                    const locked = !isAccount && ym !== currentMonth;
+                    return locked ? (
+                      <span key={ym} aria-disabled="true" className="flex items-center justify-between rounded-lg px-3 py-2.5 text-sm text-[var(--v2-muted)] opacity-60">
+                        {monthLabel(ym)}<Lock className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                    ) : (
+                      <a key={ym} href={href({ month: ym })} className={cn("block rounded-lg px-3 py-2.5 text-sm no-underline hover:bg-[var(--v2-region-card)]", ym === selectedMonth ? "font-bold text-[var(--accent)]" : "text-[var(--v2-ink)]")}>{monthLabel(ym)}</a>
+                    );
+                  })}
+                  {!isAccount && (
+                    <div className="mt-2 border-t border-[var(--v2-border)] px-3 pt-3 pb-1">
+                      <p className="m-0 text-sm font-bold">{t("v2.lockMonthTitle")}</p>
+                      <LeadCtaButton source="network-v2-lock-month" label={t("v2.lockLeadCta")} variant="text" className="mt-1" />
+                    </div>
+                  )}
+                </div>
+              </details>
+              <details className="relative">
+                <summary className="flex h-11 cursor-pointer list-none items-center gap-2 rounded-full border border-[var(--v2-control-border)] px-4 text-sm font-bold [&::-webkit-details-marker]:hidden">
+                  {t(`explorer.${granularity}`)}<ChevronDown className="h-4 w-4" aria-hidden="true" />
+                </summary>
+                <div className="absolute right-0 z-40 mt-2 w-72 rounded-[16px] border border-[var(--v2-border)] bg-[var(--surface)] p-2 shadow-xl">
+                  {(["month", "week", "day"] as Granularity[]).map((g) => {
+                    const locked = !isAccount && g !== "month";
+                    return locked ? (
+                      <span key={g} aria-disabled="true" className="flex items-center justify-between rounded-lg px-3 py-2.5 text-sm text-[var(--v2-muted)] opacity-60">
+                        {t(`explorer.${g}`)}<Lock className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                    ) : (
+                      <a key={g} href={href({ g })} className={cn("block rounded-lg px-3 py-2.5 text-sm no-underline hover:bg-[var(--v2-region-card)]", g === granularity ? "font-bold text-[var(--accent)]" : "text-[var(--v2-ink)]")}>{t(`explorer.${g}`)}</a>
+                    );
+                  })}
+                  {!isAccount && (
+                    <div className="mt-2 border-t border-[var(--v2-border)] px-3 pt-3 pb-1">
+                      <p className="m-0 text-sm font-bold">{t("v2.lockGranularityTitle")}</p>
+                      <LeadCtaButton source="network-v2-lock-granularity" label={t("v2.lockLeadCta")} variant="text" className="mt-1" />
+                    </div>
+                  )}
+                </div>
+              </details>
             </div>
           </div>
 
-          {snapshot && points.length > 0 ? (
+          {snapshot ? (
             <>
               <dl className="mt-8 grid grid-cols-2 border-t border-[var(--v2-border)] md:grid-cols-3">
                 {[
-                  [`${t("v2.exTotalReach")} · ${scopeLabel}`, formatCompact(snapshot.views, locale)],
+                  [`${t("v2.exTotalReach")} · ${scopeLabel}`, formatInt(snapshot.views, locale)],
                   [
                     `${t("v2.exAvgMonth")} · ${scopeLabel}`,
-                    granularity === "minute"
-                      ? t("explorer.avgPerMinute", { value: formatInt(snapshot.per_minute, locale) })
-                      : t("explorer.avgPerDay", { value: formatCompact(snapshot.per_day, locale) }),
+                    isAccount
+                      ? t("explorer.avgPerDay", { value: formatInt(snapshot.per_day, locale) })
+                      : formatInt(snapshot.views, locale),
                   ],
                   [
                     `${t("v2.exPeak")} · ${t("common.nationwide")}`,
-                    peak ? `${formatCompact(peak.value, locale)} · ${periodLabel(peak.period)}` : "—",
+                    peak ? `${formatInt(peak.value, locale)} · ${periodLabel(peak.period)}` : "—",
                   ],
                 ].map(([label, value]) => (
                   <div key={label} className="min-w-0 p-5 md:p-7">
@@ -224,6 +281,11 @@ export async function NetworkExplorerV2({
                 role="img"
                 aria-label={t("v2.exReach")}
               >
+                {!isAccount && [42, 58, 47, 66, 54, 72].map((h, i) => (
+                  <div key={`blur-${i}`} aria-hidden="true" className="flex h-full min-w-0 flex-1 items-end">
+                    <div className="w-full rounded-t bg-[var(--accent)] opacity-25 blur-[3px]" style={{ height: `${h}%` }} />
+                  </div>
+                ))}
                 {chartPoints.map((point) => (
                   <div
                     key={point.period}
@@ -247,9 +309,8 @@ export async function NetworkExplorerV2({
                 <span>{chartPoints.length > 2 ? periodLabel(chartPoints[Math.floor(chartPoints.length / 2)].period) : ""}</span>
                 <span>{chartPoints.length > 0 ? periodLabel(chartPoints[chartPoints.length - 1].period) : ""}</span>
               </div>
-              {granularity === "minute" && (
-                <p className="mt-4 mb-0 text-sm text-[var(--v2-muted)]">{t("explorer.minuteNote")}</p>
-              )}
+              {!isAccount && <p className="mt-3 mb-0 text-sm text-[var(--v2-muted)]">{t("v2.lockTrendCaption")}</p>}
+              {isAccount && points.length === 0 && <p className="mt-3 mb-0 text-sm text-[var(--v2-muted)]">{t("v2.monthNoData")}</p>}
               {(region || selectedProvince) && (
                 <p className="mt-2 mb-0 text-sm text-[var(--v2-muted)]">{t("explorer.trendNationwideNote")}</p>
               )}
@@ -346,7 +407,7 @@ export async function NetworkExplorerV2({
                       </span>
                     </span>
                     <span className="aw-num hidden text-sm font-bold sm:inline">
-                      {formatCompact(partner.views, locale)}
+                      {formatInt(partner.views, locale)}
                     </span>
                     <Segments value={partner.views} max={partnerMax} />
                   </li>

@@ -79,7 +79,7 @@ function getActiveGroup(pathname: string, locale: Locale): NavKey | null {
   return null;
 }
 
-export function Header({ locale = "vi", market = "VN" }: { locale?: Locale; market?: Market }) {
+export function Header({ locale = "vi", market = "VN", authTier = "guest", authEmail = null, tempLoginEnabled = false }: { locale?: Locale; market?: Market; authTier?: "guest" | "account"; authEmail?: string | null; tempLoginEnabled?: boolean }) {
   const pathname = usePathname() || `/${locale}`;
   const router = useRouter();
   const getLocalizedPath = useLocalizedPath();
@@ -95,6 +95,11 @@ export function Header({ locale = "vi", market = "VN" }: { locale?: Locale; mark
   const [mobileSearchQuery, setMobileSearchQuery] = useState("");
 
   const isVi = locale === "vi";
+  // TEMP logout clears server session cookie then refreshes tier rendering.
+  async function logout() {
+    await fetch("/api/auth/temp-login", { method: "DELETE" }).catch(() => null);
+    closeAllMenus(); router.refresh();
+  }
   const activeGroup = getActiveGroup(pathname, locale);
 
   useEffect(() => {
@@ -411,7 +416,7 @@ export function Header({ locale = "vi", market = "VN" }: { locale?: Locale; mark
                 className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full px-2 text-sm font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-subtle)]"
               >
                 <User className="h-4 w-4" aria-hidden="true" />
-                <span className="hidden min-[1600px]:inline">{isVi ? "Tài khoản" : "Your Account"}</span>
+                <span className="hidden max-w-40 truncate min-[1600px]:inline">{authTier === "account" && authEmail ? authEmail : isVi ? "Tài khoản" : "Your Account"}</span>
                 <ChevronDown
                   aria-hidden="true"
                   className={cn(
@@ -450,6 +455,12 @@ export function Header({ locale = "vi", market = "VN" }: { locale?: Locale; mark
                     </div>
                   </Link>
                   <div className="my-1 border-t border-[var(--border)]" />
+                  {authTier === "account" ? (
+                    <button type="button" onClick={logout} className="flex w-full cursor-pointer items-center gap-3 rounded-[var(--radius-sm)] border-0 bg-transparent px-3 py-2.5 text-left text-sm font-bold text-[var(--accent)] hover:bg-[var(--accent-subtle)]">
+                      <LogIn className="h-4 w-4" />
+                      <span>{isVi ? "Đăng xuất" : "Log out"}{authEmail ? ` (${authEmail})` : ""}</span>
+                    </button>
+                  ) : (
                   <button
                     type="button"
                     onClick={() => { closeAllMenus(); setLoginOpen(true); }}
@@ -458,6 +469,7 @@ export function Header({ locale = "vi", market = "VN" }: { locale?: Locale; mark
                     <LogIn className="h-4 w-4" />
                     <span>{isVi ? "Đăng nhập / Tạo tài khoản" : "Log in / Create account"}</span>
                   </button>
+                  )}
                 </div>
               )}
             </div>
@@ -707,11 +719,11 @@ export function Header({ locale = "vi", market = "VN" }: { locale?: Locale; mark
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
-                  onClick={() => { closeAllMenus(); setLoginOpen(true); }}
+                  onClick={() => { if (authTier === "account") { void logout(); } else { closeAllMenus(); setLoginOpen(true); } }}
                   className="flex h-12 cursor-pointer items-center justify-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--ink)]"
                 >
                   <User className="h-4 w-4" />
-                  <span>{isVi ? "Đăng nhập" : "Log in"}</span>
+                  <span>{authTier === "account" ? (isVi ? "Đăng xuất" : "Log out") : isVi ? "Đăng nhập" : "Log in"}</span>
                 </button>
                 <Link
                   href={`/${locale}/auth?mode=create`}
@@ -856,7 +868,7 @@ export function Header({ locale = "vi", market = "VN" }: { locale?: Locale; mark
         )}
       </header>
 
-      <LoginPopup locale={locale} open={loginOpen} onClose={() => setLoginOpen(false)} />
+      <LoginPopup locale={locale} open={loginOpen} onClose={() => setLoginOpen(false)} tempEnabled={tempLoginEnabled} />
       <SearchModal
         isOpen={searchModalOpen}
         onClose={() => setSearchModalOpen(false)}

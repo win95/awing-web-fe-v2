@@ -12,6 +12,7 @@ import { Footer } from "@/components/common/Footer";
 import { LanguageBanner } from "@/components/common/LanguageBanner";
 import { SupportFab } from "@/components/common/SupportFab";
 import { headers } from "next/headers";
+import { getAuthState } from "@/lib/auth/temp-session";
 import { resolveMarketFromHost, type Locale, type Market } from "@/lib/i18n/config";
 
 export default async function LocaleLayout({
@@ -28,6 +29,7 @@ export default async function LocaleLayout({
   const host = headersList.get("host") || "";
   const marketConfig = resolveMarketFromHost(host);
   const market = (headersList.get("x-market") as Market) || marketConfig.code;
+  const auth = await getAuthState();
   const LeadProvider = getNetworkVersion() === "v2" ? LeadDialogProviderV2 : LeadDialogProvider;
 
   return (
@@ -37,7 +39,7 @@ export default async function LocaleLayout({
           <LeadProvider>
           <ToastProvider>
             <LanguageBanner currentLocale={locale as Locale} currentMarket={market} />
-            <Header locale={locale as Locale} market={market} />
+            <Header locale={locale as Locale} market={market} authTier={auth.tier} authEmail={auth.email} tempLoginEnabled={auth.tempEnabled} />
             <div className="flex flex-1 flex-col">{children}</div>
             <Footer locale={locale as Locale} />
             <SupportFab locale={locale as Locale} />

@@ -343,7 +343,14 @@
       "exMatrixTotalShare": "Total share",
       "exShareLow": "Low share",
       "exShareHigh": "High",
-      "exShareOfPlaces": "Share of places"
+      "exShareOfPlaces": "Share of places",
+      "kpiAvgDayMinute": "Average/day, /minute — {perDay} · {perMinute}/minute",
+      "monthOption": "Month {month}/{year}",
+      "lockMonthTitle": "Explore data across periods",
+      "lockGranularityTitle": "Explore reach trends",
+      "lockLeadCta": "In-depth data consultation",
+      "lockTrendCaption": "Two most recent periods · Blurred columns illustrate historical data available via consultation.",
+      "monthNoData": "No data for this period in the current API window."
     }
   },
   "login": {
@@ -359,6 +366,9 @@
     "benefit1": "Coverage analysis by province",
     "benefit2": "Reach trends over time",
     "benefit3": "Venue-group and partner data",
-    "close": "Close"
+    "close": "Close",
+    "email": "Email",
+    "password": "Password",
+    "invalid": "Incorrect email or password."
   }
 }

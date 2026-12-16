@@ -7,6 +7,7 @@ import { LeadCtaButton } from "@/components/lead/v2/LeadDialogV2";
 import { DotMap, ProvincePicker, Segments, V2Empty, V2Pill, V2Tabs, V2Title } from "./parts";
 import type { Locale } from "@/lib/i18n/config";
 import { getPartnersTop, getProvincesTop, getSnapshot } from "@/lib/network/server";
+import { getAuthState } from "@/lib/auth/temp-session";
 import { getPartnerLogos, networkV2HeroImages, normalizeBrandName } from "@/lib/network/strapi";
 import { BRAND_ASSETS } from "@/lib/brand-assets";
 import {
@@ -38,6 +39,7 @@ export async function NetworkOverviewV2({
   const locale: Locale = localeParam === "en" || localeParam === "id" ? localeParam : "vi";
   const query = await searchParams;
   const t = await getTranslations({ locale, namespace: "network" });
+  const auth = await getAuthState();
   const [snapshot, provincesTop, partnersTop, partnerLogos] = await Promise.all([
     getSnapshot(),
     getProvincesTop(),
@@ -212,6 +214,11 @@ export async function NetworkOverviewV2({
                 </div>
               ))}
             </div>
+            {auth.tier === "account" && (
+              <p className="aw-num mt-4 mb-0 text-sm text-[var(--v2-muted)]">
+                {t("v2.kpiAvgDayMinute", { perDay: formatInt(snapshot.per_day, locale), perMinute: formatInt(snapshot.per_minute, locale) })}
+              </p>
+            )}
             <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-[24px] bg-[var(--v2-region-card)] px-6 py-7 md:px-10">
               <div>
                 <p className="m-0 text-xl font-medium">{t("v2.kpiCtaTitle")}</p>
@@ -455,6 +462,7 @@ export async function NetworkOverviewV2({
                 </li>
               ))}
             </ol>
+            {auth.tier === "guest" && (
             <div className="mt-8 flex flex-wrap items-center justify-between gap-5 rounded-[24px] bg-[var(--v2-region-card)] px-6 py-8 md:px-10">
               <div>
                 <p className="m-0 text-xs font-extrabold tracking-[0.14em] text-[var(--accent)]">
@@ -465,6 +473,7 @@ export async function NetworkOverviewV2({
               </div>
               <LeadCtaButton source="network-v2-top10" label={t("v2.top10CtaButton")} />
             </div>
+            )}
           </>
         ) : (
           <div className="mt-8">{empty}</div>

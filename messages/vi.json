@@ -343,7 +343,14 @@
       "exMatrixTotalShare": "Tổng tỷ trọng",
       "exShareLow": "Tỷ trọng thấp",
       "exShareHigh": "Cao",
-      "exShareOfPlaces": "Tỷ trọng địa điểm"
+      "exShareOfPlaces": "Tỷ trọng địa điểm",
+      "kpiAvgDayMinute": "Trung bình/ngày, /phút — {perDay} · {perMinute}/phút",
+      "monthOption": "Tháng {month}/{year}",
+      "lockMonthTitle": "Khám phá dữ liệu qua nhiều kỳ",
+      "lockGranularityTitle": "Khám phá xu hướng tiếp cận",
+      "lockLeadCta": "Tư vấn dữ liệu chuyên sâu",
+      "lockTrendCaption": "Hai kỳ gần nhất · Cột mờ minh họa dữ liệu lịch sử cần tư vấn.",
+      "monthNoData": "Kỳ này chưa có dữ liệu trong cửa sổ API hiện tại."
     }
   },
   "login": {
@@ -359,6 +366,9 @@
     "benefit1": "Phân tích độ phủ theo tỉnh thành",
     "benefit2": "Xu hướng tiếp cận theo thời gian",
     "benefit3": "Dữ liệu nhóm địa điểm và đối tác",
-    "close": "Đóng"
+    "close": "Đóng",
+    "email": "Email",
+    "password": "Mật khẩu",
+    "invalid": "Email hoặc mật khẩu không đúng."
   }
 }

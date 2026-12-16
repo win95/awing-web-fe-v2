@@ -343,7 +343,14 @@
       "exMatrixTotalShare": "Total pangsa",
       "exShareLow": "Pangsa rendah",
       "exShareHigh": "Tinggi",
-      "exShareOfPlaces": "Pangsa lokasi"
+      "exShareOfPlaces": "Pangsa lokasi",
+      "kpiAvgDayMinute": "Rata-rata/hari, /menit — {perDay} · {perMinute}/menit",
+      "monthOption": "Bulan {month}/{year}",
+      "lockMonthTitle": "Jelajahi data lintas periode",
+      "lockGranularityTitle": "Jelajahi tren jangkauan",
+      "lockLeadCta": "Konsultasi data mendalam",
+      "lockTrendCaption": "Dua periode terakhir · Kolom buram mengilustrasikan data historis melalui konsultasi.",
+      "monthNoData": "Tidak ada data periode ini dalam jendela API saat ini."
     }
   },
   "login": {
@@ -359,6 +366,9 @@
     "benefit1": "Analisis cakupan per provinsi",
     "benefit2": "Tren jangkauan dari waktu ke waktu",
     "benefit3": "Data grup lokasi dan mitra",
-    "close": "Tutup"
+    "close": "Tutup",
+    "email": "Email",
+    "password": "Kata sandi",
+    "invalid": "Email atau kata sandi salah."
   }
 }

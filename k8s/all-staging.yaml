@@ -51,6 +51,10 @@ data:
   # Anh hero Network v2 (Regions/Venue Brands): de trong = panel gradient/dot-map.
   NETWORK_V2_REGIONS_HERO_IMAGE: ''
   NETWORK_V2_BRANDS_HERO_IMAGE: ''
+  # TEMP login demo account (server-only; empty = disabled). Set real values via Secret, not here.
+  TEMP_LOGIN_EMAIL: ''
+  TEMP_LOGIN_PASSWORD: ''
+  TEMP_LOGIN_SECRET: ''
   NODE_ENV: production
   HOSTNAME: 0.0.0.0
   PORT: '3000'
@@ -120,6 +124,21 @@ spec:
             configMapKeyRef:
               name: fe-config
               key: NETWORK_V2_BRANDS_HERO_IMAGE
+        - name: TEMP_LOGIN_EMAIL
+          valueFrom:
+            configMapKeyRef:
+              name: fe-config
+              key: TEMP_LOGIN_EMAIL
+        - name: TEMP_LOGIN_PASSWORD
+          valueFrom:
+            configMapKeyRef:
+              name: fe-config
+              key: TEMP_LOGIN_PASSWORD
+        - name: TEMP_LOGIN_SECRET
+          valueFrom:
+            configMapKeyRef:
+              name: fe-config
+              key: TEMP_LOGIN_SECRET
         - name: NODE_ENV
           valueFrom:
             configMapKeyRef:

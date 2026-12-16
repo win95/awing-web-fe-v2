@@ -1,24 +1,45 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ArrowUpRight, X } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 
 // Login popup (Figma Đăng nhập / Desktop|Tablet|Mobile / Light — Popup mở).
-// No auth plumbing in FE yet: the login button redirects to the Keycloak
-// login URL from NEXT_PUBLIC_KEYCLOAK_LOGIN_URL, falling back to /auth.
+// TEMP login form when enabled server-side; otherwise Keycloak redirect.
 export function LoginPopup({
   locale,
   open,
   onClose,
+  tempEnabled = false,
 }: {
   locale: string;
   open: boolean;
   onClose: () => void;
+  tempEnabled?: boolean;
 }) {
   const t = useTranslations("login");
+  const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  // TEMP login submit posts to server route that sets httpOnly session cookie.
+  async function submitTempLogin(event: React.FormEvent) {
+    event.preventDefault();
+    setBusy(true); setError(false);
+    try {
+      const res = await fetch("/api/auth/temp-login", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      if (!res.ok) throw new Error("invalid");
+      onClose(); router.refresh();
+    } catch { setError(true); } finally { setBusy(false); }
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -90,6 +111,20 @@ export function LoginPopup({
             {t("title")}
           </h2>
           <p className="mt-3 mb-0 text-[15px] leading-6 text-[var(--ink-muted)]">{t("desc")}</p>
+          {tempEnabled ? (
+            <form onSubmit={submitTempLogin} className="mt-7 space-y-3">
+              <label className="block text-sm font-bold">{t("email")}
+                <input type="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1.5 h-[52px] w-full rounded-full border border-[var(--border-strong)] px-5 text-[15px] font-normal outline-none focus:border-[var(--accent)]" />
+              </label>
+              <label className="block text-sm font-bold">{t("password")}
+                <input type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1.5 h-[52px] w-full rounded-full border border-[var(--border-strong)] px-5 text-[15px] font-normal outline-none focus:border-[var(--accent)]" />
+              </label>
+              {error && <p role="alert" className="m-0 text-sm font-bold text-[var(--accent)]">{t("invalid")}</p>}
+              <button type="submit" disabled={busy} className="flex h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-full border-0 bg-[var(--accent)] text-[15px] font-bold text-white hover:opacity-90 disabled:opacity-60">
+                {t("login")}<ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </form>
+          ) : (
           <a
             href={loginUrl}
             className="mt-7 flex h-[52px] items-center justify-center gap-2 rounded-full bg-[var(--accent)] text-[15px] font-bold text-white no-underline hover:opacity-90"
@@ -97,6 +132,7 @@ export function LoginPopup({
             {t("login")}
             <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
           </a>
+          )}
           <div className="my-7 border-t border-[var(--border)]" />
           <p className="m-0 text-[15px] font-bold text-[var(--ink)]">{t("noAccount")}</p>
           <p className="mt-2 mb-0 text-[15px] leading-6 text-[var(--ink-muted)]">{t("noAccountDesc")}</p>
