@@ -168,7 +168,7 @@ export default async function NetworkExplorerPage({
       <div className="sticky top-14 z-30 border-b border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur xl:top-[72px]">
         <div className="aw-container flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
           <span className="text-sm font-bold">{t("explorer.regionLabel")}</span>
-          <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1">
+          <div className="order-3 flex w-full min-w-0 gap-2 overflow-x-auto pb-1 sm:order-none sm:w-auto sm:flex-1">
             <PillLink href={href({ region: null, province: null })} active={!region && !selectedProvince}>
               {t("common.nationwide")}
             </PillLink>
@@ -377,8 +377,8 @@ export default async function NetworkExplorerPage({
           )}
         </div>
 
-        <div className="mt-10 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_520px]">
-          <Panel>
+        <div className="mt-10 grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,1fr)_520px]">
+          <Panel className="min-w-0">
             <h2 className="aw-h3 m-0">{t("explorer.partnersTitle")}</h2>
             <p className="mt-1 mb-0 text-sm text-[var(--ink-muted)]">
               {t("explorer.partnersSub", { scope: scopeLabel })}
@@ -426,7 +426,7 @@ export default async function NetworkExplorerPage({
             )}
           </Panel>
 
-          <Panel>
+          <Panel className="min-w-0">
             <h2 className="aw-h3 m-0">{t("explorer.matrixTitle")}</h2>
             {places && (
               <p className="mt-1 mb-0 text-sm text-[var(--ink-muted)]">

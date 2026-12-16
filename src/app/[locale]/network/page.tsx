@@ -326,7 +326,7 @@ export default async function NetworkOverviewPage({
                   <p className={cn("m-0 text-sm", tile.accent ? "text-white/85" : "text-[var(--ink-muted)]")}>
                     {tile.label}
                   </p>
-                  <p className="aw-num mt-3 mb-0 text-[40px] leading-none font-extrabold break-words">
+                  <p className="aw-num mt-3 mb-0 text-[30px] leading-none font-extrabold whitespace-nowrap sm:text-[40px]">
                     {tile.value}
                   </p>
                 </div>
