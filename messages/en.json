@@ -369,6 +369,8 @@
     "close": "Close",
     "email": "Email",
     "password": "Password",
-    "invalid": "Incorrect email or password."
+    "invalid": "Incorrect email or password.",
+    "google": "Continue with Google",
+    "or": "or"
   }
 }

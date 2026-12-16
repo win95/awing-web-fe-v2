@@ -369,6 +369,8 @@
     "close": "Tutup",
     "email": "Email",
     "password": "Kata sandi",
-    "invalid": "Email atau kata sandi salah."
+    "invalid": "Email atau kata sandi salah.",
+    "google": "Lanjut dengan Google",
+    "or": "atau"
   }
 }

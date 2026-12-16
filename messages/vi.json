@@ -369,6 +369,8 @@
     "close": "Đóng",
     "email": "Email",
     "password": "Mật khẩu",
-    "invalid": "Email hoặc mật khẩu không đúng."
+    "invalid": "Email hoặc mật khẩu không đúng.",
+    "google": "Tiếp tục với Google",
+    "or": "hoặc"
   }
 }

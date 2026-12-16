@@ -12,7 +12,7 @@ import { Footer } from "@/components/common/Footer";
 import { LanguageBanner } from "@/components/common/LanguageBanner";
 import { SupportFab } from "@/components/common/SupportFab";
 import { headers } from "next/headers";
-import { getAuthState } from "@/lib/auth/temp-session";
+import { getAuthState } from "@/lib/auth/session";
 import { resolveMarketFromHost, type Locale, type Market } from "@/lib/i18n/config";
 
 export default async function LocaleLayout({

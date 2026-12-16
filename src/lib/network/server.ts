@@ -15,10 +15,13 @@ const TIMEOUT_MS = 8000;
 // Any failure returns null so each section renders its own empty/error state.
 async function fetchBe<T>(path: string): Promise<T | null> {
   try {
+    const { getAuthState } = await import("@/lib/auth/session");
+    const { token } = await getAuthState();
     const res = await fetch(`${BACKEND_URL}/v1/${path}`, {
-      headers: { accept: "application/json" },
+      headers: { accept: "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
       signal: AbortSignal.timeout(TIMEOUT_MS),
-      next: { revalidate: REVALIDATE_SECONDS },
+      // Tier data must never enter the shared cache; guest data revalidates.
+      ...(token ? { cache: "no-store" as const } : { next: { revalidate: REVALIDATE_SECONDS } }),
     });
     if (!res.ok) return null;
     return (await res.json()) as T;

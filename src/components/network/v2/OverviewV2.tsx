@@ -7,7 +7,7 @@ import { LeadCtaButton } from "@/components/lead/v2/LeadDialogV2";
 import { DotMap, ProvincePicker, Segments, V2Empty, V2Pill, V2Tabs, V2Title } from "./parts";
 import type { Locale } from "@/lib/i18n/config";
 import { getPartnersTop, getProvincesTop, getSnapshot } from "@/lib/network/server";
-import { getAuthState } from "@/lib/auth/temp-session";
+import { getAuthState } from "@/lib/auth/session";
 import { getPartnerLogos, networkV2HeroImages, normalizeBrandName } from "@/lib/network/strapi";
 import { BRAND_ASSETS } from "@/lib/brand-assets";
 import {

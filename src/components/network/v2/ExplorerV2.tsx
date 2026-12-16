@@ -30,7 +30,7 @@ import {
 } from "@/lib/network/shared";
 import { cn } from "@/lib/utils";
 import { ChevronDown, Lock } from "lucide-react";
-import { getAuthState } from "@/lib/auth/temp-session";
+import { getAuthState } from "@/lib/auth/session";
 
 // Explorer v2 follows Figma frame 161:45766 (Khám phá v2): hero, toolbar,
 // summary+trend, category, partners, region matrix, CTA band. No province

@@ -7,6 +7,19 @@ import { generateNonce, buildSecurityHeaders } from "./lib/security/headers";
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
+  // BE OAuth callback redirects to /?auth_token=<BE JWT>; store it httpOnly, strip from URL.
+  const authToken = request.nextUrl.searchParams.get("auth_token");
+  if (authToken) {
+    const clean = request.nextUrl.clone();
+    clean.searchParams.delete("auth_token");
+    const res = NextResponse.redirect(clean);
+    res.cookies.set("awing_session", authToken, {
+      httpOnly: true, sameSite: "lax", path: "/", maxAge: 24 * 3600,
+      secure: process.env.NODE_ENV === "production",
+    });
+    return res;
+  }
+
   // 1. Check legacy 301 redirects first
   const redirectTarget = matchRedirect(pathname);
   if (redirectTarget) {

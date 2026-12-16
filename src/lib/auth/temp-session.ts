@@ -31,7 +31,7 @@ export function createTempSession(email: string) {
   return `${payload}.${sign(payload)}`;
 }
 
-function parseSession(value: string | undefined): string | null {
+export function parseTempSession(value: string | undefined): string | null {
   if (!value || !tempLoginEnabled()) return null;
   const [payload, signature] = value.split(".");
   if (!payload || !signature || !safeEqual(signature, sign(payload))) return null;
@@ -43,6 +43,6 @@ function parseSession(value: string | undefined): string | null {
 
 // TEMP tier resolution from httpOnly cookie; never from localStorage.
 export async function getAuthState(): Promise<{ tier: AuthTier; email: string | null; tempEnabled: boolean }> {
-  const email = parseSession((await cookies()).get(TEMP_SESSION_COOKIE)?.value);
+  const email = parseTempSession((await cookies()).get(TEMP_SESSION_COOKIE)?.value);
   return { tier: email ? "account" : "guest", email, tempEnabled: tempLoginEnabled() };
 }

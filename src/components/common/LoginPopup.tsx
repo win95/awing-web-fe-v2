@@ -28,11 +28,11 @@ export function LoginPopup({
   const [busy, setBusy] = useState(false);
 
   // TEMP login submit posts to server route that sets httpOnly session cookie.
-  async function submitTempLogin(event: React.FormEvent) {
+  async function submitLogin(event: React.FormEvent) {
     event.preventDefault();
     setBusy(true); setError(false);
     try {
-      const res = await fetch("/api/auth/temp-login", {
+      const res = await fetch("/api/auth/login", {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ email, password }),
       });
@@ -56,7 +56,6 @@ export function LoginPopup({
 
   if (!open) return null;
 
-  const loginUrl = process.env.NEXT_PUBLIC_KEYCLOAK_LOGIN_URL || `/${locale}/auth`;
   const benefits = [t("benefit1"), t("benefit2"), t("benefit3")];
 
   return (
@@ -111,8 +110,7 @@ export function LoginPopup({
             {t("title")}
           </h2>
           <p className="mt-3 mb-0 text-[15px] leading-6 text-[var(--ink-muted)]">{t("desc")}</p>
-          {tempEnabled ? (
-            <form onSubmit={submitTempLogin} className="mt-7 space-y-3">
+          <form onSubmit={submitLogin} className="mt-7 space-y-3">
               <label className="block text-sm font-bold">{t("email")}
                 <input type="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1.5 h-[52px] w-full rounded-full border border-[var(--border-strong)] px-5 text-[15px] font-normal outline-none focus:border-[var(--accent)]" />
               </label>
@@ -124,15 +122,8 @@ export function LoginPopup({
                 {t("login")}<ArrowUpRight className="h-4 w-4" aria-hidden="true" />
               </button>
             </form>
-          ) : (
-          <a
-            href={loginUrl}
-            className="mt-7 flex h-[52px] items-center justify-center gap-2 rounded-full bg-[var(--accent)] text-[15px] font-bold text-white no-underline hover:opacity-90"
-          >
-            {t("login")}
-            <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-          </a>
-          )}
+          <div className="my-5 flex items-center gap-3 text-sm text-[var(--ink-muted)]"><span className="h-px flex-1 bg-[var(--border)]" />{t("or")}<span className="h-px flex-1 bg-[var(--border)]" /></div>
+          <button type="button" onClick={() => { window.location.href = "/api/backend/api/auth/keycloak?kc_idp_hint=google"; }} className="flex h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[var(--border-strong)] bg-white text-[15px] font-medium text-[var(--ink)] hover:border-[var(--ink)]">{t("google")}</button>
           <div className="my-7 border-t border-[var(--border)]" />
           <p className="m-0 text-[15px] font-bold text-[var(--ink)]">{t("noAccount")}</p>
           <p className="mt-2 mb-0 text-[15px] leading-6 text-[var(--ink-muted)]">{t("noAccountDesc")}</p>

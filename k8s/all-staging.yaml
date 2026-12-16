@@ -51,6 +51,10 @@ data:
   # Anh hero Network v2 (Regions/Venue Brands): de trong = panel gradient/dot-map.
   NETWORK_V2_REGIONS_HERO_IMAGE: ''
   NETWORK_V2_BRANDS_HERO_IMAGE: ''
+  # Keycloak shared realm/client (auth via BE); secret via fe-secret, never here.
+  KEYCLOAK_URL: https://auth.awifi.vn
+  KEYCLOAK_REALM: awing
+  KEYCLOAK_CLIENT_ID: awing-web
   # TEMP login demo account (server-only; empty = disabled). Set real values via Secret, not here.
   TEMP_LOGIN_EMAIL: ''
   TEMP_LOGIN_PASSWORD: ''
@@ -124,6 +128,27 @@ spec:
             configMapKeyRef:
               name: fe-config
               key: NETWORK_V2_BRANDS_HERO_IMAGE
+        - name: KEYCLOAK_URL
+          valueFrom:
+            configMapKeyRef:
+              name: fe-config
+              key: KEYCLOAK_URL
+        - name: KEYCLOAK_REALM
+          valueFrom:
+            configMapKeyRef:
+              name: fe-config
+              key: KEYCLOAK_REALM
+        - name: KEYCLOAK_CLIENT_ID
+          valueFrom:
+            configMapKeyRef:
+              name: fe-config
+              key: KEYCLOAK_CLIENT_ID
+        - name: KEYCLOAK_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: fe-secret
+              key: KEYCLOAK_CLIENT_SECRET
+              optional: true
         - name: TEMP_LOGIN_EMAIL
           valueFrom:
             configMapKeyRef:

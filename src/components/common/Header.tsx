@@ -97,7 +97,7 @@ export function Header({ locale = "vi", market = "VN", authTier = "guest", authE
   const isVi = locale === "vi";
   // TEMP logout clears server session cookie then refreshes tier rendering.
   async function logout() {
-    await fetch("/api/auth/temp-login", { method: "DELETE" }).catch(() => null);
+    await fetch("/api/auth/login", { method: "DELETE" }).catch(() => null);
     closeAllMenus(); router.refresh();
   }
   const activeGroup = getActiveGroup(pathname, locale);
