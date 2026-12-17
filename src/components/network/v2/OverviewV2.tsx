@@ -44,8 +44,11 @@ export async function NetworkOverviewV2({
   const query = await searchParams;
   const t = await getTranslations({ locale, namespace: "network" });
   const auth = await getAuthState();
-  const [snapshot, provincesTop, partnersTop, partnerLogos] = await Promise.all([
+  const region = parseRegion(query.region);
+  const [snapshot, regionSnapshot, provincesTop, partnersTop, partnerLogos] = await Promise.all([
     getSnapshot(),
+    // Region stats come from BE snapshot: summing province partners double-counts.
+    region ? getSnapshot({ region }) : Promise.resolve(null),
     getProvincesTop(),
     getPartnersTop(),
     getPartnerLogos(locale),
@@ -58,7 +61,6 @@ export async function NetworkOverviewV2({
   const maxViews = Math.max(0, ...provinces.map((p) => p.views));
   const selectedCode = parseProvinceCode(query.province);
   const selected = selectedCode ? byCode.get(selectedCode) : undefined;
-  const region = parseRegion(query.region);
   const brandParam = typeof query.brand === "string" ? query.brand : null;
   const partnerId = parsePartnerId(query.partner);
 
@@ -213,9 +215,9 @@ export async function NetworkOverviewV2({
               </div>
               <div className="grid w-full grid-cols-3 gap-4">
                 {[
-                  { label: t("common.reach"), value: activeRegion?.views ?? totalViews, format: "compact" as const, target: "#kpi" },
-                  { label: t("common.places"), value: activeRegion?.places ?? provinces.reduce((a, x) => a + x.places, 0), format: "int" as const, target: "#infrastructure" },
-                  { label: t("common.partners"), value: activeRegion?.partners ?? provinces.reduce((a, x) => a + x.partners, 0), format: "int" as const, target: "#brands" },
+                  { label: t("common.reach"), value: regionSnapshot?.views ?? activeRegion?.views ?? (region ? undefined : snapshot?.views) ?? totalViews, format: "compact" as const, target: "#kpi" },
+                  { label: t("common.places"), value: regionSnapshot?.places ?? activeRegion?.places ?? (region ? undefined : snapshot?.places) ?? provinces.reduce((a, x) => a + x.places, 0), format: "int" as const, target: "#infrastructure" },
+                  { label: t("common.partners"), value: regionSnapshot?.partners ?? activeRegion?.partners ?? (region ? undefined : snapshot?.partners) ?? provinces.reduce((a, x) => a + x.partners, 0), format: "int" as const, target: "#brands" },
                 ].map((item, i) => (
                   <div key={item.label} className="min-w-0">
                     <a
