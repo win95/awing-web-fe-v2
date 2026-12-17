@@ -54,6 +54,9 @@ data:
   KEYCLOAK_REALM: awing
   KEYCLOAK_CLIENT_ID: awing-web
   # TEMP login demo account (server-only; empty = disabled). Set real values via Secret, not here.
+  # Turnstile site key (public). NOTE: NEXT_PUBLIC_ is inlined at build:
+  # also pass --build-arg NEXT_PUBLIC_TURNSTILE_SITE_KEY=... in Jenkins.
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: ''
   TEMP_LOGIN_EMAIL: ''
   TEMP_LOGIN_PASSWORD: ''
   TEMP_LOGIN_SECRET: ''
@@ -157,6 +160,12 @@ spec:
             configMapKeyRef:
               name: fe-config
               key: TEMP_LOGIN_SECRET
+        - name: NEXT_PUBLIC_TURNSTILE_SITE_KEY
+          valueFrom:
+            configMapKeyRef:
+              name: fe-config
+              key: NEXT_PUBLIC_TURNSTILE_SITE_KEY
+              optional: true
         - name: NODE_ENV
           valueFrom:
             configMapKeyRef:
