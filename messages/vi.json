@@ -219,7 +219,6 @@
       "regionLabel": "Khu vực",
       "reachTitle": "Reach theo thời gian",
       "reachSub": "{from} – {to} · {scope}",
-      "trendNationwideNote": "Xu hướng theo thời gian hiển thị toàn quốc; dữ liệu theo ngày theo miền/tỉnh chưa sẵn sàng.",
       "day": "Ngày",
       "week": "Tuần",
       "month": "Tháng",
@@ -403,7 +402,10 @@
         "summaryAvgGuestDef": "Khách xem trung bình mỗi tháng trong kỳ. Số theo ngày/phút dành cho tài khoản.",
         "summaryAvgAccountDef": "Reach trung bình mỗi ngày trong kỳ và phạm vi đang xem.",
         "summaryScope": "Phạm vi: {scope}",
-        "categoryCardAria": "Lọc đối tác theo nhóm {category}"
+        "categoryCardAria": "Lọc đối tác theo nhóm {category}",
+        "rankInScope": "Hạng trong phạm vi",
+        "rankInRegion": "Hạng {rank}/{total} trong miền",
+        "provinceRankScoped": "Hạng {rank}/{total}"
       },
       "exScopeLine": "Mạng lưới {scope}",
       "exTrendA": "Xu hướng",
@@ -417,7 +419,11 @@
       "exCatCtaTitle": "Thương hiệu của bạn nên xuất hiện ở đâu?",
       "exCatCtaSub": "Cùng AWING so sánh các nhóm địa điểm theo mục tiêu chiến dịch.",
       "exCatCtaButton": "Nhận tư vấn theo nhóm",
-      "exCtaSub": "Cùng AWING tìm hiểu các khu vực và điểm chạm phù hợp với mục tiêu của thương hiệu bạn."
+      "exCtaSub": "Cùng AWING tìm hiểu các khu vực và điểm chạm phù hợp với mục tiêu của thương hiệu bạn.",
+      "matrixCaption": "3 miền · top 6 nhóm · {date}",
+      "matrixException": "Ma trận luôn so sánh cả 3 miền theo tháng đã chọn; không lọc theo miền/tỉnh/nhóm đang chọn.",
+      "categoryDistributionNote": "Phân bố hiển thị mọi nhóm trong phạm vi đang chọn; nhóm đang lọc được đánh dấu.",
+      "rankInRegionNote": "hạng trong miền"
     }
   },
   "login": {

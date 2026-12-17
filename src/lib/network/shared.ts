@@ -122,6 +122,83 @@ export function parsePeriod(value: string | string[] | undefined): string | null
   return typeof value === "string" && /^\d{4}-\d{2}(-\d{2})?$/.test(value) ? value : null;
 }
 
+// Calendar-month filter "2026-12"; BE tier-clamps it (guest = current month).
+export function parseMonth(value: string | string[] | undefined): string | null {
+  if (typeof value !== "string" || !/^\d{4}-(0[1-9]|1[0-2])$/.test(value)) return null;
+  return value;
+}
+
+// Total filter shared by Overview + Explorer: every section follows it.
+// Province wins over region (a province already implies its region).
+export interface NetworkFilter {
+  region: RegionCode | null;
+  province: string | null;
+  category: string | null;
+  month: string | null;
+}
+
+export const EMPTY_FILTER: NetworkFilter = {
+  region: null,
+  province: null,
+  category: null,
+  month: null,
+};
+
+export function parseNetworkFilter(
+  query: Record<string, string | string[] | undefined>,
+  options?: { legacyBrand?: boolean }
+): NetworkFilter {
+  const province = parseProvinceCode(query.province);
+  return {
+    // Province wins: drop region whenever a province is set.
+    region: province ? null : parseRegion(query.region),
+    province,
+    // Overview renamed brand -> category; brand stays a legacy alias.
+    category:
+      parseCategory(query.category) ??
+      (options?.legacyBrand ? parseCategory(query.brand) : null),
+    month: parseMonth(query.month),
+  };
+}
+
+// Patch semantics for filter links: picking a province clears the region,
+// picking a region clears the province (explicit patch wins either way).
+export function applyFilterPatch(
+  filter: NetworkFilter,
+  patch: Partial<NetworkFilter>
+): NetworkFilter {
+  const next = { ...filter, ...patch };
+  if (patch.province) next.region = null;
+  else if (patch.region) next.province = null;
+  if (next.province) next.region = null;
+  return next;
+}
+
+export function networkFilterParams(filter: NetworkFilter): URLSearchParams {
+  const params = new URLSearchParams();
+  if (filter.region) params.set("region", filter.region);
+  if (filter.province) params.set("province", filter.province);
+  if (filter.category) params.set("category", filter.category);
+  if (filter.month) params.set("month", filter.month);
+  return params;
+}
+
+// Cross-page / in-page filter link preserving the full filter.
+export function filterHref(
+  path: string,
+  filter: NetworkFilter,
+  patch?: Partial<NetworkFilter>,
+  extra?: Record<string, string | null | undefined>,
+  hash?: string
+): string {
+  const params = networkFilterParams(patch ? applyFilterPatch(filter, patch) : filter);
+  for (const [key, value] of Object.entries(extra ?? {})) {
+    if (value) params.set(key, value);
+  }
+  const qs = params.toString();
+  return `${path}${qs ? `?${qs}` : ""}${hash ?? ""}`;
+}
+
 // Lead source with click context, e.g.
 // "network-v2-partner|id:123|name:Winmart|category:Supermarket/Mart" so sales
 // sees the exact scope the visitor was looking at. Values are flattened.

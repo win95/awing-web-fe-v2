@@ -219,7 +219,6 @@
       "regionLabel": "Wilayah",
       "reachTitle": "Jangkauan dari waktu ke waktu",
       "reachSub": "{from} – {to} · {scope}",
-      "trendNationwideNote": "Tren waktu ditampilkan untuk seluruh negeri; data harian menurut wilayah/provinsi belum tersedia.",
       "day": "Hari",
       "week": "Minggu",
       "month": "Bulan",
@@ -403,7 +402,10 @@
         "summaryAvgGuestDef": "Tamu melihat rata-rata bulanan periode ini. Angka per hari/per menit untuk akun.",
         "summaryAvgAccountDef": "Rata-rata jangkauan harian untuk periode dan cakupan yang ditampilkan.",
         "summaryScope": "Cakupan: {scope}",
-        "categoryCardAria": "Saring mitra menurut grup {category}"
+        "categoryCardAria": "Saring mitra menurut grup {category}",
+        "rankInScope": "Peringkat dalam cakupan",
+        "rankInRegion": "Peringkat {rank}/{total} dalam wilayah",
+        "provinceRankScoped": "Peringkat {rank}/{total}"
       },
       "exScopeLine": "Jaringan {scope}",
       "exTrendA": "Tren",
@@ -417,7 +419,11 @@
       "exCatCtaTitle": "Di mana brand Anda sebaiknya tampil?",
       "exCatCtaSub": "Bandingkan kelompok lokasi bersama AWING sesuai tujuan kampanye Anda.",
       "exCatCtaButton": "Dapatkan saran kelompok",
-      "exCtaSub": "Bersama AWING temukan wilayah dan titik kontak yang sesuai tujuan brand Anda."
+      "exCtaSub": "Bersama AWING temukan wilayah dan titik kontak yang sesuai tujuan brand Anda.",
+      "matrixCaption": "3 wilayah · 6 grup teratas · {date}",
+      "matrixException": "Matriks selalu membandingkan ketiga wilayah untuk bulan terpilih; tidak disaring menurut wilayah/provinsi/grup terpilih.",
+      "categoryDistributionNote": "Distribusi menampilkan semua grup dalam cakupan terpilih; grup yang disaring ditandai.",
+      "rankInRegionNote": "peringkat dalam wilayah"
     }
   },
   "login": {

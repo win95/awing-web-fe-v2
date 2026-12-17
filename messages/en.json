@@ -219,7 +219,6 @@
       "regionLabel": "Region",
       "reachTitle": "Reach over time",
       "reachSub": "{from} – {to} · {scope}",
-      "trendNationwideNote": "The time trend is nationwide; daily data by region/province is not available yet.",
       "day": "Day",
       "week": "Week",
       "month": "Month",
@@ -403,7 +402,10 @@
         "summaryAvgGuestDef": "Guests see the monthly average for the period. Per-day/per-minute figures are for accounts.",
         "summaryAvgAccountDef": "Average daily reach for the period and scope shown.",
         "summaryScope": "Scope: {scope}",
-        "categoryCardAria": "Filter partners by group {category}"
+        "categoryCardAria": "Filter partners by group {category}",
+        "rankInScope": "Rank in scope",
+        "rankInRegion": "Rank {rank}/{total} in region",
+        "provinceRankScoped": "Rank {rank}/{total}"
       },
       "exScopeLine": "{scope} network",
       "exTrendA": "Reach",
@@ -417,7 +419,11 @@
       "exCatCtaTitle": "Where should your brand appear?",
       "exCatCtaSub": "Compare venue groups with AWING against your campaign goals.",
       "exCatCtaButton": "Get group advice",
-      "exCtaSub": "Work with AWING to find the areas and touchpoints that fit your brand goals."
+      "exCtaSub": "Work with AWING to find the areas and touchpoints that fit your brand goals.",
+      "matrixCaption": "3 regions · top 6 groups · {date}",
+      "matrixException": "The matrix always compares all 3 regions for the selected month; it is not filtered by the selected region/province/group.",
+      "categoryDistributionNote": "The distribution shows every group in the selected scope; the filtered group is highlighted.",
+      "rankInRegionNote": "rank within region"
     }
   },
   "login": {

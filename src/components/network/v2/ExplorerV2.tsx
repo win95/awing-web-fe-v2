@@ -19,23 +19,25 @@ import {
 import { getPartnerLogos, normalizeBrandName } from "@/lib/network/strapi";
 import {
   aggregateCategories,
+  applyFilterPatch,
+  filterHref,
   formatBeDate,
   formatBeDateShort,
   formatInt,
   formatPct,
   formatSignedPct,
   leadSource,
-  parseCategory,
+  networkFilterParams,
+  parseNetworkFilter,
   parsePartnerId,
   parsePeriod,
-  parseProvinceCode,
-  parseRegion,
   provinceLabel,
   seqColorV2,
   seqTextColorV2,
   weekendLiftPct,
   REGION_CODES,
   REGION_MIEN,
+  type NetworkFilter,
   type RegionCode,
 } from "@/lib/network/shared";
 import { cn } from "@/lib/utils";
@@ -60,8 +62,11 @@ export async function NetworkExplorerV2({
   const t = await getTranslations({ locale, namespace: "network" });
   const auth = await getAuthState();
   const isAccount = auth.tier === "account";
-  const region = parseRegion(query.region);
-  const provinceCode = parseProvinceCode(query.province);
+  // Total filter: every section below follows region/province/category/month.
+  const filter = parseNetworkFilter(query);
+  const region = filter.region;
+  const provinceCode = filter.province;
+  const categoryParam = filter.category;
   // Guest locks (Figma): month granularity + current month only; account unlocks both.
   const granularity: Granularity = !isAccount
     ? "month"
@@ -78,14 +83,24 @@ export async function NetworkExplorerV2({
     return t("v2.monthOption", { month: Number(m), year: y });
   };
 
-  const [snapshot, provincesTop, partnersTop, timeseries, places, partnerLogos] = await Promise.all([
-    getSnapshot({ region: region ?? undefined, province: provinceCode ?? undefined }),
-    getProvincesTop(),
-    getPartnersTop({ region: region ?? undefined, province: provinceCode ?? undefined }),
-    getTimeseries(granularity),
-    getPlacesByCategoryMien(),
-    getPartnerLogos(locale),
-  ]);
+  // Month always resolves (guest locked to current month); it is part of the filter.
+  const effFilter: NetworkFilter = { ...filter, month: selectedMonth };
+  const [snapshot, provincesTop, partnersTop, timeseries, places, placesMatrix, partnerLogos] =
+    await Promise.all([
+      getSnapshot(effFilter),
+      // Picker list: month-scoped, all categories so a selected province keeps its name.
+      getProvincesTop({ month: selectedMonth }),
+      getPartnersTop(effFilter),
+      // Month granularity trends across months (no month param, guest lock intact);
+      // day/week buckets are inside the selected calendar month.
+      getTimeseries(granularity, granularity === "month" ? { ...effFilter, month: null } : effFilter),
+      getPlacesByCategoryMien({ province: provinceCode, month: selectedMonth }),
+      // Matrix always compares the 3 regions: month-only, never province-scoped.
+      provinceCode
+        ? getPlacesByCategoryMien({ month: selectedMonth })
+        : Promise.resolve(null),
+      getPartnerLogos(locale),
+    ]);
 
   const provinces = provincesTop?.provinces ?? [];
   const selectedProvince = provinceCode
@@ -98,14 +113,10 @@ export async function NetworkExplorerV2({
     : region
       ? regionLabel(region)
       : t("common.nationwide");
+  const categoryScopeLabel = categoryParam ? `${scopeLabel} · ${categoryParam}` : scopeLabel;
+  const fullScopeLabel = `${categoryScopeLabel} · ${monthLabel(selectedMonth)}`;
   const empty = <V2Empty title={t("common.emptyTitle")} description={t("common.emptyDesc")} />;
 
-  const knownCategories = new Set<string>([
-    ...((places?.rows.map((row) => row.business_category).filter(Boolean) as string[]) ?? []),
-    ...((partnersTop?.partners.map((x) => x.business_category).filter(Boolean) as string[]) ?? []),
-  ]);
-  const rawCategory = parseCategory(query.category);
-  const categoryParam = rawCategory && knownCategories.has(rawCategory) ? rawCategory : null;
   const partnerId = parsePartnerId(query.partner);
   const periodParam = parsePeriod(query.period);
 
@@ -114,31 +125,19 @@ export async function NetworkExplorerV2({
       Record<"region" | "province" | "g" | "month" | "category" | "partner" | "period", string | null>
     >
   ) => {
-    const next = new URLSearchParams();
-    const state = {
-      region,
-      province: provinceCode,
-      g: granularity,
-      month: selectedMonth,
-      category: categoryParam,
-      partner: null as string | null,
-      period: periodParam,
-      ...patch,
-    };
-    if (state.region) next.set("region", state.region);
-    if (state.province) next.set("province", state.province);
-    if (state.g && state.g !== "day") next.set("g", state.g);
-    if (state.month && state.month !== currentMonth) next.set("month", state.month);
-    if (state.category) next.set("category", state.category);
-    if (state.partner) next.set("partner", state.partner);
-    if (state.period) next.set("period", state.period);
-    const qs = next.toString();
-    return `/${locale}/network/explorer${qs ? `?${qs}` : ""}`;
+    const { g, partner, period, ...filterPatch } = patch;
+    const next = applyFilterPatch(effFilter, filterPatch as Partial<NetworkFilter>);
+    const urlFilter = { ...next, month: next.month === currentMonth ? null : next.month };
+    const nextG = g === undefined ? granularity : g;
+    return filterHref(`/${locale}/network/explorer`, urlFilter, undefined, {
+      g: nextG && nextG !== "day" ? nextG : null,
+      partner: partner ?? null,
+      period: period === undefined ? periodParam : period,
+    });
   };
 
-  const allPoints = timeseries?.points ?? [];
-  // Account month filter applies to returned BE window (30 days); older months may be empty.
-  const points = isAccount ? allPoints.filter((point) => point.period.startsWith(selectedMonth)) : allPoints;
+  // BE returns scoped, zero-filled buckets; no FE month-slice.
+  const points = timeseries?.points ?? [];
   const chartPoints = points.map((point) => ({ period: point.period, value: point.value }));
   const chartMax = Math.max(0, ...chartPoints.map((p) => p.value));
   const peak = chartPoints.reduce<(typeof chartPoints)[number] | null>(
@@ -162,22 +161,19 @@ export async function NetworkExplorerV2({
         .filter((row) => !row.business_category && row.mien === (region ? REGION_MIEN[region] : row.mien))
         .reduce((sum, row) => sum + (region || row.mien ? row.places : 0), 0)
     : 0;
-  const matrixCategories = categoryData?.categories.slice(0, 6) ?? [];
+  const matrixData = placesMatrix ?? places;
+  const matrixCategories =
+    (matrixData ? aggregateCategories(matrixData.rows) : null)?.categories.slice(0, 6) ?? [];
   const matrixColTotal = (code: RegionCode) =>
     matrixCategories.reduce((sum, cat) => sum + cat.byMien[code], 0);
   const matrixShare = (cat: (typeof matrixCategories)[number], code: RegionCode) =>
     matrixColTotal(code) > 0 ? (cat.byMien[code] / matrixColTotal(code)) * 100 : 0;
 
+  // Partners come BE-filtered by the total filter; no FE category filter.
   const partners = partnersTop?.partners ?? [];
+  const visiblePartners = partners;
   const partnerMax = Math.max(0, ...partners.map((p) => p.views));
   const partnersViewsTotal = partners.reduce((sum, x) => sum + x.views, 0);
-  // Category filter is client-side on the loaded top list; a deep-linked
-  // partner stays visible even if it falls outside the category filter.
-  const visiblePartners = categoryParam
-    ? partners.filter(
-        (x) => x.business_category === categoryParam || x.workspace_id === partnerId
-      )
-    : partners;
   const pinnedPoint = periodParam
     ? (points.find((point) => point.period === periodParam) ?? null)
     : null;
@@ -195,7 +191,7 @@ export async function NetworkExplorerV2({
 
   return (
     <main id="main-content" data-product="network" data-version="v2" className="flex flex-1 flex-col bg-[var(--surface)]">
-      <V2Tabs locale={locale} active="explorer" overviewLabel={t("v2.tabsOverview")} explorerLabel={t("v2.tabsExplore")} />
+      <V2Tabs locale={locale} active="explorer" overviewLabel={t("v2.tabsOverview")} explorerLabel={t("v2.tabsExplore")} query={networkFilterParams(effFilter).toString()} />
       <MotionScope>
 
       {/* Explore Hero (Figma 161:45769, 380px) */}
@@ -288,7 +284,7 @@ export async function NetworkExplorerV2({
         {/* Reach over time */}
         <Reveal className="mt-12"><div id="trend" className="scroll-mt-40">
           <div className="flex items-center justify-between gap-4 border-b border-[var(--v2-border)] pb-4">
-            <p className="m-0 text-lg font-medium"><Crossfade changeKey={scopeLabel}>{t("v2.exScopeLine", { scope: scopeLabel })}</Crossfade></p>
+            <p className="m-0 text-lg font-medium"><Crossfade changeKey={scopeLabel}>{t("v2.exScopeLine", { scope: categoryScopeLabel })}</Crossfade></p>
             <span className="flex gap-2" aria-hidden="true">
               <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--v2-border)]"><Share2 className="h-4 w-4" /></span>
               <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--v2-border)]"><Bookmark className="h-4 w-4" /></span>
@@ -302,7 +298,7 @@ export async function NetworkExplorerV2({
                   {t("explorer.reachSub", {
                     from: formatBeDate(timeseries.from, locale),
                     to: formatBeDate(timeseries.to, locale),
-                    scope: t("common.nationwide"),
+                    scope: fullScopeLabel,
                   })}
                 </p>
               )}
@@ -345,9 +341,8 @@ export async function NetworkExplorerV2({
                     </div>
                   </dl>
                   <p className="mt-3 mb-0 text-sm font-bold text-[var(--v2-ink)]">
-                    {t("v2.click.summaryScope", { scope: scopeLabel })}
+                    {t("v2.click.summaryScope", { scope: fullScopeLabel })}
                   </p>
-                  <p className="mt-2 mb-0 text-sm text-[var(--v2-muted)]">{t("explorer.trendNationwideNote")}</p>
                 </DataPopover>
                 <DataPopover
                   title={t("v2.exAvgMonth")}
@@ -393,7 +388,7 @@ export async function NetworkExplorerV2({
                     </div>
                   </dl>
                   <p className="mt-3 mb-0 text-sm font-bold text-[var(--v2-ink)]">
-                    {t("v2.click.summaryScope", { scope: scopeLabel })}
+                    {t("v2.click.summaryScope", { scope: fullScopeLabel })}
                   </p>
                 </DataPopover>
                 <div className="min-w-0">
@@ -403,8 +398,8 @@ export async function NetworkExplorerV2({
                       aria-label={t("v2.click.peakPin")}
                       className="block h-full p-5 text-[var(--v2-ink)] no-underline transition-shadow hover:shadow-[inset_0_0_0_2px_var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] md:p-7"
                     >
-                      <span className="flex items-center gap-1.5 text-sm text-[var(--v2-muted)]">
-                        {`${t("v2.exPeak")} · ${t("common.nationwide")}`}
+                      <span className="flex flex-wrap items-center gap-1.5 text-sm break-words text-[var(--v2-muted)]">
+                        {`${t("v2.exPeak")} · ${categoryScopeLabel}`}
                         <Pin className="h-4 w-4 shrink-0 text-[var(--accent)]" aria-hidden="true" />
                       </span>
                       <span className="aw-num mt-2 block text-[28px] leading-none font-medium break-words md:text-[36px]">
@@ -414,7 +409,7 @@ export async function NetworkExplorerV2({
                     </Link>
                   ) : (
                     <div className="p-5 md:p-7">
-                      <p className="m-0 text-sm text-[var(--v2-muted)]">{`${t("v2.exPeak")} · ${t("common.nationwide")}`}</p>
+                      <p className="m-0 text-sm text-[var(--v2-muted)]">{`${t("v2.exPeak")} · ${categoryScopeLabel}`}</p>
                       <p className="aw-num mt-2 mb-0 text-[28px] leading-none font-medium md:text-[36px]">—</p>
                     </div>
                   )}
@@ -427,7 +422,7 @@ export async function NetworkExplorerV2({
                       <p className="m-0 flex items-center gap-2 text-sm font-bold text-[var(--accent)]">
                         <Pin className="h-4 w-4" aria-hidden="true" />
                         {t("v2.click.trendDetail", { period: periodLabel(pinnedPoint.period) })}
-                        {` · ${t("common.nationwide")}`}
+                        {` · ${categoryScopeLabel}`}
                       </p>
                       <p className="aw-num mt-2 mb-0 text-[32px] leading-none font-medium">
                         {formatInt(pinnedPoint.value, locale)}
@@ -543,10 +538,7 @@ export async function NetworkExplorerV2({
                 />
               )}
               {!isAccount && <p className="mt-3 mb-0 text-sm text-[var(--v2-muted)]">{t("v2.lockTrendCaption")}</p>}
-              {isAccount && points.length === 0 && <p className="mt-3 mb-0 text-sm text-[var(--v2-muted)]">{t("v2.monthNoData")}</p>}
-              {(region || selectedProvince) && (
-                <p className="mt-2 mb-0 text-sm text-[var(--v2-muted)]">{t("explorer.trendNationwideNote")}</p>
-              )}
+              {points.length === 0 && <p className="mt-3 mb-0 text-sm text-[var(--v2-muted)]">{t("v2.monthNoData")}</p>}
               {lift != null && Math.abs(lift) >= 1 && (
                 <p className="mt-4 mb-0 font-bold">
                   {lift > 0
@@ -566,7 +558,7 @@ export async function NetworkExplorerV2({
           {heading2(t("v2.exCatA"), t("v2.exCatB"))}
           {places && (
             <p className="mt-2 mb-0 text-sm text-[var(--v2-muted)]">
-              {t("v2.exCatSub")} · {selectedProvince ? t("common.nationwide") : scopeLabel} ·{" "}
+              {t("v2.exCatSub")} · {categoryScopeLabel} · {monthLabel(selectedMonth)} ·{" "}
               {formatBeDate(places.date, locale)}
             </p>
           )}
@@ -643,6 +635,11 @@ export async function NetworkExplorerV2({
                   unclassified: formatInt(unclassifiedScoped, locale),
                 })}
               </p>
+              {categoryParam && (
+                <p className="mt-1 mb-0 text-sm text-[var(--v2-muted)]">
+                  {t("v2.categoryDistributionNote")}
+                </p>
+              )}
             </>
           ) : (
             <div className="mt-6">{empty}</div>
@@ -654,15 +651,14 @@ export async function NetworkExplorerV2({
           <div id="partners" className="min-w-0 scroll-mt-40">
             {heading2(t("v2.exPartnersA"), t("v2.exPartnersB"))}
             <p className="mt-2 mb-0 text-sm text-[var(--v2-muted)]">
-              {t("v2.exPartnersSub")} · {scopeLabel}
+              {t("v2.exPartnersSub")} · {fullScopeLabel}
               {categoryParam &&
                 ` · ${t("v2.click.partnersFiltered", {
-                  count: visiblePartners.filter((x) => x.business_category === categoryParam).length,
+                  count: visiblePartners.length,
                   category: categoryParam,
                 })}`}
             </p>
             {partners.length > 0 ? (
-              visiblePartners.length > 0 ? (
                 <FlipList as="ol" className="mt-6 grid list-none grid-cols-2 gap-3 p-0 md:grid-cols-3 xl:grid-cols-5">
                   {visiblePartners.slice(0, 10).map((partner) => {
                     const logo = partnerLogos.get(normalizeBrandName(partner.workspace_name));
@@ -698,7 +694,7 @@ export async function NetworkExplorerV2({
                           stats={[
                             { label: t("common.reach"), value: formatInt(partner.views, locale) },
                             { label: t("common.places"), value: formatInt(partner.places, locale) },
-                            { label: t("v2.click.rank"), value: `#${partner.rank}` },
+                            { label: t("v2.click.rankInScope"), value: `#${partner.rank}` },
                             {
                               label: t("v2.click.shareInScope"),
                               value:
@@ -741,17 +737,16 @@ export async function NetworkExplorerV2({
                     );
                   })}
                 </FlipList>
-              ) : (
-                <div className="mt-6 rounded-[20px] bg-[var(--v2-region-card)] px-5 py-6">
-                  <p className="m-0 font-bold">{t("v2.click.partnersEmptyCategory")}</p>
-                  <Link
-                    href={`${href({ category: null })}#partners`}
-                    className="mt-2 inline-flex min-h-11 items-center text-sm font-bold text-[var(--accent)] no-underline hover:underline"
-                  >
-                    {t("v2.click.clearCategory")}
-                  </Link>
-                </div>
-              )
+            ) : categoryParam ? (
+              <div className="mt-6 rounded-[20px] bg-[var(--v2-region-card)] px-5 py-6">
+                <p className="m-0 font-bold">{t("v2.click.partnersEmptyCategory")}</p>
+                <Link
+                  href={`${href({ category: null })}#partners`}
+                  className="mt-2 inline-flex min-h-11 items-center text-sm font-bold text-[var(--accent)] no-underline hover:underline"
+                >
+                  {t("v2.click.clearCategory")}
+                </Link>
+              </div>
             ) : (
               <div className="mt-6">{empty}</div>
             )}
@@ -759,10 +754,14 @@ export async function NetworkExplorerV2({
 
           <div id="matrix" className="mt-16 min-w-0 scroll-mt-40">
             {heading2(t("v2.exMatrixA"), t("v2.exMatrixB"))}
-            {places && (
+            {matrixData && (
               <p className="mt-2 mb-0 text-sm text-[var(--v2-muted)]">
-                {t("v2.exMatrixSub")} · {formatBeDate(places.date, locale)}
+                {t("v2.exMatrixSub")} ·{" "}
+                {t("v2.matrixCaption", { date: formatBeDate(matrixData.date, locale) })}
               </p>
+            )}
+            {(region || provinceCode || categoryParam) && (
+              <p className="mt-1 mb-0 text-sm text-[var(--v2-muted)]">{t("v2.matrixException")}</p>
             )}
             <p className="mt-1 mb-0 text-sm font-bold text-[var(--accent)]">{t("v2.click.matrixHint")}</p>
             {matrixCategories.length > 0 ? (
@@ -895,7 +894,7 @@ export async function NetworkExplorerV2({
             <h2 className="mt-3 mb-0 max-w-2xl text-[32px] leading-tight font-medium tracking-tight md:text-[44px]">{t("v2.exCtaTitle")}</h2>
             <p className="mt-3 mb-0 max-w-xl text-base text-white/85">{t("v2.exCtaSub")}</p>
             <div className="mt-6">
-              <LeadCtaButton source={leadSource("network-v2-explorer", { scope: scopeLabel, region: region ?? undefined, province: provinceCode ?? undefined, category: categoryParam })} label={t("v2.ctaLead")} variant="light" />
+              <LeadCtaButton source={leadSource("network-v2-explorer", { scope: fullScopeLabel, region: region ?? undefined, province: provinceCode ?? undefined, category: categoryParam, month: selectedMonth })} label={t("v2.ctaLead")} variant="light" />
             </div>
           </div>
         </div></Reveal>

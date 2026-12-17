@@ -14,12 +14,16 @@ export function V2Tabs({
   active,
   overviewLabel,
   explorerLabel,
+  query,
 }: {
   locale: string;
   active: "overview" | "explorer";
   overviewLabel: string;
   explorerLabel: string;
+  // Total-filter query string preserved across Overview <-> Explorer.
+  query?: string;
 }) {
+  const qs = query ? `?${query}` : "";
   const tab = (isActive: boolean) =>
     cn(
       "aw-v2-tab inline-flex h-14 items-center border-b-2 px-1 text-[15px] whitespace-nowrap no-underline transition-colors duration-300",
@@ -31,10 +35,10 @@ export function V2Tabs({
     <nav aria-label="Network" className="border-b border-[var(--v2-border)] bg-[var(--surface)]">
       <div className="aw-container">
         <SlideIndicator variant="tab" className="flex gap-8 overflow-x-auto">
-          <Link href={`/${locale}/network`} aria-current={active === "overview" ? "true" : undefined} className={tab(active === "overview")}>
+          <Link href={`/${locale}/network${qs}`} aria-current={active === "overview" ? "true" : undefined} className={tab(active === "overview")}>
             {overviewLabel}
           </Link>
-          <Link href={`/${locale}/network/explorer`} aria-current={active === "explorer" ? "true" : undefined} className={tab(active === "explorer")}>
+          <Link href={`/${locale}/network/explorer${qs}`} aria-current={active === "explorer" ? "true" : undefined} className={tab(active === "explorer")}>
             {explorerLabel}
           </Link>
         </SlideIndicator>
