@@ -12,7 +12,7 @@ import { getPartnersTop, getPlacesByCategoryMien, getProvincesTop, getSnapshot }
 import { getAuthState } from "@/lib/auth/session";
 import { getPartnerLogos, networkV2HeroImages, normalizeBrandName } from "@/lib/network/strapi";
 import { BRAND_ASSETS } from "@/lib/brand-assets";
-import { NETWORK_V2_ASSETS, REGION_ART } from "@/lib/network/assets";
+import { categoryImage, NETWORK_V2_ASSETS, REGION_ART } from "@/lib/network/assets";
 import {
   aggregateCategories,
   aggregateRegions,
@@ -522,9 +522,12 @@ export async function NetworkOverviewV2({
               id="brands"
               className="relative mt-5 flex min-h-[320px] scroll-mt-24 flex-col justify-end overflow-hidden rounded-[24px] bg-gradient-to-br from-[#3a2320] via-[#6e2b24] to-[#a12721] p-6 text-white md:min-h-[420px] md:p-10"
             >
-              {heroImages.brands ? (
-                // eslint-disable-next-line @next/next/no-img-element -- config-supplied hero photo
-                <img key={activeBrand ?? "brands"} src={heroImages.brands} alt="" className="aw-v2-crossfade absolute inset-0 h-full w-full object-cover" />
+              {(categoryImage(activeBrand) ?? heroImages.brands) ? (
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element -- category photo / config hero */}
+                  <img key={activeBrand ?? "brands"} src={(categoryImage(activeBrand) ?? heroImages.brands) as string} alt="" aria-hidden="true" className="aw-v2-crossfade absolute inset-0 h-full w-full object-cover" />
+                  <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-black/10" />
+                </>
               ) : (
                 // eslint-disable-next-line @next/next/no-img-element -- decorative brand asset
                 <img src={BRAND_ASSETS.pattern.circle} alt="" aria-hidden="true" className="pointer-events-none absolute -top-24 -right-16 w-96 opacity-25" />
