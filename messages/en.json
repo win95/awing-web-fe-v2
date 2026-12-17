@@ -356,7 +356,7 @@
   "login": {
     "eyebrow": "AWING account",
     "title": "Welcome back.",
-    "desc": "Log in with your AWING account to keep exploring in-depth data.",
+    "desc": "Log in quickly with Google to keep exploring in-depth data.",
     "login": "Log in",
     "noAccount": "No account yet?",
     "noAccountDesc": "Contact the AWING team for help creating an account.",
@@ -371,6 +371,7 @@
     "password": "Password",
     "invalid": "Incorrect email or password.",
     "google": "Continue with Google",
-    "or": "or"
+    "or": "or",
+    "accountToggle": "Log in with an AWING account"
   }
 }

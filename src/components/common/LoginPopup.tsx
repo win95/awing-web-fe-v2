@@ -26,6 +26,7 @@ export function LoginPopup({
   const [password, setPassword] = useState("");
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [showAccount, setShowAccount] = useState(false);
 
   // TEMP login submit posts to server route that sets httpOnly session cookie.
   async function submitLogin(event: React.FormEvent) {
@@ -110,7 +111,17 @@ export function LoginPopup({
             {t("title")}
           </h2>
           <p className="mt-3 mb-0 text-[15px] leading-6 text-[var(--ink-muted)]">{t("desc")}</p>
-          <form onSubmit={submitLogin} className="mt-7 space-y-3">
+          <button type="button" onClick={() => { window.location.href = "/api/backend/api/auth/keycloak?kc_idp_hint=google"; }} className="mt-7 flex h-[56px] w-full cursor-pointer items-center justify-center gap-3 rounded-full border-0 bg-[var(--accent)] text-base font-bold text-white hover:opacity-90">
+            <span aria-hidden="true" className="flex h-6 w-6 items-center justify-center rounded-full bg-white text-sm font-bold text-[var(--accent)]">G</span>
+            {t("google")}
+          </button>
+          <div className="my-5 flex items-center gap-3 text-sm text-[var(--ink-muted)]"><span className="h-px flex-1 bg-[var(--border)]" />{t("or")}<span className="h-px flex-1 bg-[var(--border)]" /></div>
+          <button type="button" aria-expanded={showAccount} onClick={() => setShowAccount((v) => !v)} className="flex h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[var(--border-strong)] bg-white text-[15px] font-medium text-[var(--ink)] hover:border-[var(--ink)]">
+            {t("accountToggle")}
+            <span aria-hidden="true" className={`transition-transform ${showAccount ? "rotate-180" : ""}`}>▾</span>
+          </button>
+          {showAccount && (
+          <form onSubmit={submitLogin} className="mt-4 space-y-3">
               <label className="block text-sm font-bold">{t("email")}
                 <input type="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1.5 h-[52px] w-full rounded-full border border-[var(--border-strong)] px-5 text-[15px] font-normal outline-none focus:border-[var(--accent)]" />
               </label>
@@ -122,11 +133,8 @@ export function LoginPopup({
                 {t("login")}<ArrowUpRight className="h-4 w-4" aria-hidden="true" />
               </button>
             </form>
-          <div className="my-5 flex items-center gap-3 text-sm text-[var(--ink-muted)]"><span className="h-px flex-1 bg-[var(--border)]" />{t("or")}<span className="h-px flex-1 bg-[var(--border)]" /></div>
-          <button type="button" onClick={() => { window.location.href = "/api/backend/api/auth/keycloak?kc_idp_hint=google"; }} className="flex h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[var(--border-strong)] bg-white text-[15px] font-medium text-[var(--ink)] hover:border-[var(--ink)]">{t("google")}</button>
+          )}
           <div className="my-7 border-t border-[var(--border)]" />
-          <p className="m-0 text-[15px] font-bold text-[var(--ink)]">{t("noAccount")}</p>
-          <p className="mt-2 mb-0 text-[15px] leading-6 text-[var(--ink-muted)]">{t("noAccountDesc")}</p>
           <Link
             href={`/${locale}/contact`}
             onClick={onClose}

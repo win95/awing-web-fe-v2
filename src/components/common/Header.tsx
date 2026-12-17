@@ -467,7 +467,7 @@ export function Header({ locale = "vi", market = "VN", authTier = "guest", authE
                     className="flex w-full cursor-pointer items-center gap-3 rounded-[var(--radius-sm)] border-0 bg-transparent px-3 py-2.5 text-left text-sm font-bold text-[var(--accent)] hover:bg-[var(--accent-subtle)]"
                   >
                     <LogIn className="h-4 w-4" />
-                    <span>{isVi ? "Đăng nhập / Tạo tài khoản" : "Log in / Create account"}</span>
+                    <span>{isVi ? "Đăng nhập" : "Log in"}</span>
                   </button>
                   )}
                 </div>
@@ -716,7 +716,7 @@ export function Header({ locale = "vi", market = "VN", authTier = "guest", authE
                 />
               </form>
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 gap-2">
                 <button
                   type="button"
                   onClick={() => { if (authTier === "account") { void logout(); } else { closeAllMenus(); setLoginOpen(true); } }}
@@ -725,13 +725,6 @@ export function Header({ locale = "vi", market = "VN", authTier = "guest", authE
                   <User className="h-4 w-4" />
                   <span>{authTier === "account" ? (isVi ? "Đăng xuất" : "Log out") : isVi ? "Đăng nhập" : "Log in"}</span>
                 </button>
-                <Link
-                  href={`/${locale}/auth?mode=create`}
-                  onClick={closeAllMenus}
-                  className="flex h-12 items-center justify-center rounded-full bg-[var(--ink)] px-3 text-sm font-semibold text-[var(--surface)] no-underline"
-                >
-                  {isVi ? "Tạo tài khoản" : "Create account"}
-                </Link>
               </div>
 
               <div className="flex items-center gap-2">

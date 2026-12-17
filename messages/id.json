@@ -356,7 +356,7 @@
   "login": {
     "eyebrow": "Akun AWING",
     "title": "Selamat datang kembali.",
-    "desc": "Masuk dengan akun AWING Anda untuk terus menjelajahi data mendalam.",
+    "desc": "Masuk cepat dengan Google untuk terus menjelajahi data mendalam.",
     "login": "Masuk",
     "noAccount": "Belum punya akun?",
     "noAccountDesc": "Hubungi tim AWING untuk bantuan membuat akun.",
@@ -371,6 +371,7 @@
     "password": "Kata sandi",
     "invalid": "Email atau kata sandi salah.",
     "google": "Lanjut dengan Google",
-    "or": "atau"
+    "or": "atau",
+    "accountToggle": "Masuk dengan akun AWING"
   }
 }

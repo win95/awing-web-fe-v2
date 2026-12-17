@@ -356,7 +356,7 @@
   "login": {
     "eyebrow": "Tài khoản AWING",
     "title": "Chào mừng trở lại.",
-    "desc": "Đăng nhập bằng tài khoản AWING để tiếp tục khám phá dữ liệu chuyên sâu.",
+    "desc": "Đăng nhập nhanh bằng Google để tiếp tục khám phá dữ liệu chuyên sâu.",
     "login": "Đăng nhập",
     "noAccount": "Chưa có tài khoản?",
     "noAccountDesc": "Liên hệ đội ngũ AWING để được hỗ trợ tạo tài khoản.",
@@ -371,6 +371,7 @@
     "password": "Mật khẩu",
     "invalid": "Email hoặc mật khẩu không đúng.",
     "google": "Tiếp tục với Google",
-    "or": "hoặc"
+    "or": "hoặc",
+    "accountToggle": "Đăng nhập bằng tài khoản AWING"
   }
 }
