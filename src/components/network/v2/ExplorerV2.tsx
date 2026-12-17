@@ -248,7 +248,7 @@ export async function NetworkExplorerV2({
               {monthOptions.map((ym) => {
                 const locked = !isAccount && ym !== currentMonth;
                 return locked ? (
-                  <span key={ym} aria-disabled="true" className="flex items-center justify-between rounded-lg px-3 py-2.5 text-sm text-[var(--v2-muted)] opacity-60">{monthLabel(ym)}<Lock className="h-4 w-4" aria-hidden="true" /></span>
+                  <span key={ym} aria-disabled="true" className="flex items-center justify-between rounded-lg px-3 py-2.5 text-sm text-[var(--v2-muted)]">{monthLabel(ym)}<Lock className="h-4 w-4" aria-hidden="true" /></span>
                 ) : (
                   <a key={ym} href={href({ month: ym, period: null })} className={cn("block rounded-lg px-3 py-2.5 text-sm no-underline hover:bg-[var(--v2-region-card)]", ym === selectedMonth ? "font-bold text-[var(--accent)]" : "text-[var(--v2-ink)]")}>{monthLabel(ym)}</a>
                 );
@@ -487,7 +487,7 @@ export async function NetworkExplorerV2({
                     const locked = !isAccount && g !== "month";
                     const active = granularity === g;
                     return locked ? (
-                      <span key={g} aria-disabled="true" className="inline-flex h-9 items-center gap-1 rounded-full px-4 text-sm text-[var(--v2-muted)] opacity-50">{t(`explorer.${g}`)}<Lock className="h-3.5 w-3.5" aria-hidden="true" /></span>
+                      <span key={g} aria-disabled="true" className="inline-flex h-9 items-center gap-1 rounded-full px-4 text-sm text-[var(--v2-muted)]">{t(`explorer.${g}`)}<Lock className="h-3.5 w-3.5" aria-hidden="true" /></span>
                     ) : (
                       <a key={g} href={href({ g, period: null })} aria-current={active ? "true" : undefined} className={cn("inline-flex h-9 items-center rounded-full px-4 text-sm no-underline", active ? "bg-[var(--accent)] font-bold text-white" : "text-[var(--v2-ink)] hover:bg-[var(--v2-region-card)]")}>{t(`explorer.${g}`)}</a>
                     );
@@ -513,7 +513,7 @@ export async function NetworkExplorerV2({
                         }),
                       }))
                     : []),
-                  ...(isAccount ? points : points.slice(-2)).map((point) => {
+                  ...(isAccount ? points : points.slice(-2)).map((point, pointIndex, visible) => {
                     const drill =
                       isAccount &&
                       granularity === "month" &&
@@ -523,6 +523,7 @@ export async function NetworkExplorerV2({
                       label: periodLabel(point.period),
                       title: `${periodLabel(point.period)} · ${formatInt(point.value, locale)}`,
                       value: point.value,
+                      tone: pointIndex === visible.length - 1 ? ("latest" as const) : ("earlier" as const),
                       selected: pinnedPoint?.period === point.period,
                       ariaLabel: t("v2.click.trendBarAria", {
                         period: periodLabel(point.period),
@@ -538,7 +539,7 @@ export async function NetworkExplorerV2({
                 ]}
               />
               {!isAccount && (
-                <div className="absolute top-1/2 left-[6%] w-72 max-w-[80%] -translate-y-1/2 rounded-[16px] bg-white p-5 text-center shadow-xl">
+                <div className="absolute top-1/2 left-[6%] w-72 max-w-[80%] -translate-y-1/2 rounded-[16px] border border-[var(--v2-border)] bg-white p-5 text-center shadow-[0_16px_40px_rgba(34,34,34,0.12)]">
                   <p className="m-0 flex items-center justify-center gap-1.5 text-sm font-bold text-[var(--accent)]"><Lock className="h-4 w-4" aria-hidden="true" />{t("v2.lockTrendCardKicker")}</p>
                   <p className="mt-2 mb-0 font-bold">{t("v2.lockTrendCardTitle")}</p>
                   <p className="mt-1 mb-0 text-sm text-[var(--v2-muted)]">{t("v2.lockTrendCardSub")}</p>
@@ -843,7 +844,7 @@ export async function NetworkExplorerV2({
                                     cellSelected && "shadow-[inset_0_0_0_3px_var(--v2-ink)]"
                                   )}
                                   style={{
-                                    backgroundColor: seqColorV2(share, 40),
+                                    backgroundColor: `color-mix(in srgb, ${seqColorV2(share, 40)} 82%, transparent)`,
                                     color: seqTextColorV2(share, 40),
                                   }}
                                 >

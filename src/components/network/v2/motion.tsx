@@ -373,6 +373,8 @@ export interface TrendBar {
   title: string;
   value: number;
   blurred?: boolean;
+  // Latest period reads darkest; earlier periods step down (Figma trend).
+  tone?: "latest" | "earlier";
   // Click layer: real bars link to the pinned-period URL (toggle), blurred
   // guest bars open the lead form instead of revealing any number.
   href?: string;
@@ -407,7 +409,7 @@ export function TrendBars({
 
   return (
     <div
-      className="mt-4 flex h-64 items-end justify-between gap-1 border-b border-[var(--v2-border)] px-2 md:gap-1.5"
+      className="mt-4 flex h-64 items-end justify-between gap-1 border-b border-[var(--v2-border)] bg-[repeating-linear-gradient(to_top,transparent_0,transparent_calc(25%-1px),var(--v2-border)_calc(25%-1px),var(--v2-border)_25%)] px-2 md:gap-1.5"
       role="group"
       aria-label={ariaLabel}
     >
@@ -423,9 +425,11 @@ export function TrendBars({
             className={cn(
               "w-full rounded-t transition-[opacity,box-shadow] duration-300",
               bar.blurred
-                ? "bg-[var(--accent)] opacity-25 blur-[3px]"
+                ? "bg-[#da8f8c] opacity-55 blur-[6px] [mask-image:linear-gradient(to_top,black_82%,transparent_98%)]"
                 : bar.value > 0
-                  ? "bg-[var(--accent)]"
+                  ? bar.tone === "earlier"
+                    ? "bg-[#d06965]"
+                    : "bg-[var(--accent)]"
                   : "bg-[var(--border-strong)]",
               bar.selected &&
                 "shadow-[inset_0_0_0_2px_var(--v2-ink)] brightness-110"
