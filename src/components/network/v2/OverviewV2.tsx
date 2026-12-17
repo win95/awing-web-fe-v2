@@ -330,8 +330,10 @@ export async function NetworkOverviewV2({
                   closeLabel={t("v2.click.close")}
                   align={i >= 2 ? "right" : "left"}
                   wrapperClassName={cn(
-                    "min-w-0",
-                    kpi.accent ? "bg-[var(--accent)] text-white" : "bg-[var(--surface)]"
+                    "relative isolate min-w-0 overflow-hidden",
+                    kpi.accent
+                      ? "bg-[linear-gradient(120deg,#b74544_0%,var(--accent)_48%,#9d2724_100%)] text-white"
+                      : "bg-[var(--surface)]"
                   )}
                   triggerClassName={cn(
                     "block h-full w-full p-6 text-left transition-shadow hover:shadow-[inset_0_0_0_2px_var(--accent)] md:p-8",
@@ -339,6 +341,10 @@ export async function NetworkOverviewV2({
                   )}
                   trigger={
                     <>
+                      {kpi.accent && (
+                        // eslint-disable-next-line @next/next/no-img-element -- decorative A pattern layer
+                        <img src="/assets/brand/a-pattern.svg" alt="" aria-hidden="true" className="pointer-events-none absolute -right-6 -bottom-10 -z-10 h-40 w-40 object-cover opacity-30" />
+                      )}
                       <span className={cn("flex items-center gap-1.5 text-sm", kpi.accent ? "text-white/85" : "text-[var(--v2-muted)]")}>
                         {kpi.label}
                         <Info className="h-4 w-4 shrink-0" aria-hidden="true" />
