@@ -205,6 +205,7 @@ export async function NetworkExplorerV2({
           poster={NETWORK_V2_ASSETS.video.heroExplore.poster}
         />
         <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/55 via-55% to-black/20" />
+        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/25" />
         <div className="aw-container relative flex min-h-[300px] flex-col justify-center py-14 md:min-h-[380px]">
           <h1 className="m-0 max-w-3xl text-[40px] leading-[1.12] font-medium tracking-tight text-white md:text-[56px]">
             {t("v2.exHeroA")}<br />{t("v2.exHeroB")}
@@ -895,7 +896,7 @@ export async function NetworkExplorerV2({
         </div></Reveal>
 
         {/* Explore CTA Band (Figma) */}
-        <Reveal className="mt-16"><div className="relative isolate overflow-hidden rounded-[24px] bg-[var(--accent)] px-6 py-12 text-white md:px-12">
+        <Reveal className="mt-16"><div className="relative isolate overflow-hidden rounded-[24px] bg-[linear-gradient(100deg,#b74544_0%,var(--accent)_45%,#9d2724_100%)] px-6 py-12 text-white md:px-12">
           {/* eslint-disable-next-line @next/next/no-img-element -- decorative A pattern asset */}
           <img src="/assets/brand/a-pattern.svg" alt="" aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 h-full w-64 object-cover opacity-25" />
           <div className="relative md:ml-64">
