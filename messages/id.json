@@ -350,7 +350,7 @@
       "lockMonthTitle": "Jelajahi data lintas periode",
       "lockGranularityTitle": "Jelajahi tren jangkauan",
       "lockLeadCta": "Konsultasi data mendalam",
-      "lockTrendCaption": "Dua periode terakhir · Kolom buram mengilustrasikan data historis melalui konsultasi.",
+      "lockTrendCaption": "Dua periode terakhir · Periode sebelumnya pada linimasa tersedia melalui konsultasi.",
       "monthNoData": "Tidak ada data periode ini dalam jendela API saat ini.",
       "click": {
         "close": "Tutup",

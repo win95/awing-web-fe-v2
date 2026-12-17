@@ -350,7 +350,7 @@
       "lockMonthTitle": "Explore data across periods",
       "lockGranularityTitle": "Explore reach trends",
       "lockLeadCta": "In-depth data consultation",
-      "lockTrendCaption": "Two most recent periods · Blurred columns illustrate historical data available via consultation.",
+      "lockTrendCaption": "Two most recent periods · Earlier periods on the timeline are available via consultation.",
       "monthNoData": "No data for this period in the current API window.",
       "click": {
         "close": "Close",

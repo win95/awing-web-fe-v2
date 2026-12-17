@@ -7,7 +7,7 @@ import { CopyLinkButton, DataPopover, PartnerPanel } from "./interactions";
 import { V2Empty, V2Pill, V2Tabs } from "./parts";
 import { BackgroundVideo } from "./BackgroundVideo";
 import { categoryImage, NETWORK_V2_ASSETS } from "@/lib/network/assets";
-import { AnimatedNumber, Crossfade, FlipList, MotionScope, Reveal, SlideIndicator, TrendBars } from "./motion";
+import { AnimatedNumber, Crossfade, FlipList, MotionScope, Reveal, SlideIndicator, TrendBars, TrendTimeline } from "./motion";
 import type { Locale } from "@/lib/i18n/config";
 import {
   getPartnersTop,
@@ -494,25 +494,11 @@ export async function NetworkExplorerV2({
                   })}
                 </div>
               </div>
-              <div className="relative">
+              <div className={isAccount ? "relative" : "relative ml-auto w-[29%]"}>
               <TrendBars
                 ariaLabel={t("v2.exReach")}
                 max={chartMax}
                 bars={[
-                  ...(!isAccount
-                    ? [62].map((h, i) => ({
-                        period: `blur-${i}`,
-                        label: "",
-                        title: "",
-                        value: h,
-                        blurred: true,
-                        ariaLabel: t("v2.click.trendBlurredAria"),
-                        leadSource: leadSource("network-v2-lock-trend", {
-                          scope: scopeLabel,
-                          category: categoryParam,
-                        }),
-                      }))
-                    : []),
                   ...(isAccount ? points : points.slice(-2)).map((point, pointIndex, visible) => {
                     const drill =
                       isAccount &&
@@ -538,20 +524,24 @@ export async function NetworkExplorerV2({
                   }),
                 ]}
               />
-              {!isAccount && (
-                <div className="absolute top-1/2 left-[6%] w-72 max-w-[80%] -translate-y-1/2 rounded-[16px] border border-[var(--v2-border)] bg-white p-5 text-center shadow-[0_16px_40px_rgba(34,34,34,0.12)]">
-                  <p className="m-0 flex items-center justify-center gap-1.5 text-sm font-bold text-[var(--accent)]"><Lock className="h-4 w-4" aria-hidden="true" />{t("v2.lockTrendCardKicker")}</p>
-                  <p className="mt-2 mb-0 font-bold">{t("v2.lockTrendCardTitle")}</p>
-                  <p className="mt-1 mb-0 text-sm text-[var(--v2-muted)]">{t("v2.lockTrendCardSub")}</p>
-                  <LeadCtaButton source="network-v2-lock-trend" label={t("v2.lockTrendCardCta")} className="mt-4 w-full justify-center" />
+              </div>
+              {isAccount ? (
+                <div className="aw-num mt-2 flex justify-between text-xs text-[var(--v2-muted)]">
+                  <span>{chartPoints[0] ? periodLabel(chartPoints[0].period) : ""}</span>
+                  <span>{chartPoints.length > 2 ? periodLabel(chartPoints[Math.floor(chartPoints.length / 2)].period) : ""}</span>
+                  <span>{chartPoints.length > 0 ? periodLabel(chartPoints[chartPoints.length - 1].period) : ""}</span>
                 </div>
+              ) : (
+                <TrendTimeline
+                  lockedLabels={[...monthOptions.slice(2)].reverse().map((ym) => monthLabel(ym))}
+                  allowedLabels={points.slice(-2).map((point) => monthLabel(point.period.slice(0, 7)))}
+                  ariaLabel={t("v2.click.trendBlurredAria")}
+                  leadSource={leadSource("network-v2-lock-trend", {
+                    scope: scopeLabel,
+                    category: categoryParam,
+                  })}
+                />
               )}
-              </div>
-              <div className="aw-num mt-2 flex justify-between text-xs text-[var(--v2-muted)]">
-                <span>{chartPoints[0] ? periodLabel(chartPoints[0].period) : ""}</span>
-                <span>{chartPoints.length > 2 ? periodLabel(chartPoints[Math.floor(chartPoints.length / 2)].period) : ""}</span>
-                <span>{chartPoints.length > 0 ? periodLabel(chartPoints[chartPoints.length - 1].period) : ""}</span>
-              </div>
               {!isAccount && <p className="mt-3 mb-0 text-sm text-[var(--v2-muted)]">{t("v2.lockTrendCaption")}</p>}
               {isAccount && points.length === 0 && <p className="mt-3 mb-0 text-sm text-[var(--v2-muted)]">{t("v2.monthNoData")}</p>}
               {(region || selectedProvince) && (

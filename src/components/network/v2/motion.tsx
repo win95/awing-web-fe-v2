@@ -15,6 +15,7 @@ import {
   formatSignedPct,
 } from "@/lib/network/shared";
 import { useReducedMotion } from "@/lib/useReducedMotion";
+import { Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 // Shared data-motion layer for Network V2 (Overview + Explorer): one synced
@@ -372,15 +373,13 @@ export interface TrendBar {
   label: string;
   title: string;
   value: number;
-  blurred?: boolean;
   // Latest period reads darkest; earlier periods step down (Figma trend).
   tone?: "latest" | "earlier";
-  // Click layer: real bars link to the pinned-period URL (toggle), blurred
-  // guest bars open the lead form instead of revealing any number.
+  // Click layer: real bars link to the pinned-period URL (toggle). The chart
+  // itself is never locked; guest history locks on the timeline axis below.
   href?: string;
   selected?: boolean;
   ariaLabel?: string;
-  leadSource?: string;
 }
 
 /** Explorer trend columns: grow on entry, morph height on filter change. */
@@ -414,19 +413,12 @@ export function TrendBars({
       aria-label={ariaLabel}
     >
       {bars.map((bar, index) => {
-        const pct =
-          bar.value > 0 && max > 0
-            ? Math.max(2, (bar.value / max) * 100)
-            : bar.blurred
-              ? bar.value
-              : 0;
+        const pct = bar.value > 0 && max > 0 ? Math.max(2, (bar.value / max) * 100) : 0;
         const column = (
           <div
             className={cn(
               "w-full rounded-t transition-[opacity,box-shadow] duration-300",
-              bar.blurred
-                ? "bg-[#da8f8c] opacity-55 blur-[6px] [mask-image:linear-gradient(to_top,black_82%,transparent_98%)]"
-                : bar.value > 0
+              bar.value > 0
                   ? bar.tone === "earlier"
                     ? "bg-[#d06965]"
                     : "bg-[var(--accent)]"
@@ -444,30 +436,10 @@ export function TrendBars({
         );
         const columnClass = cn(
           "flex h-full min-w-0 max-w-[110px] flex-1 items-end rounded-t px-px",
-          (bar.href || bar.blurred) &&
+          bar.href &&
             "cursor-pointer hover:bg-[var(--v2-region-card)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]",
           bar.selected && "bg-[var(--v2-region-card)]"
         );
-        if (bar.blurred) {
-          return (
-            <button
-              key={`${bar.period}-${index}`}
-              type="button"
-              title={bar.title || undefined}
-              aria-label={bar.ariaLabel}
-              className={columnClass}
-              onClick={() =>
-                window.dispatchEvent(
-                  new CustomEvent("awing:open-lead-form", {
-                    detail: { source: bar.leadSource ?? "network-v2-lock-trend" },
-                  })
-                )
-              }
-            >
-              {column}
-            </button>
-          );
-        }
         if (bar.href) {
           return (
             <a
@@ -492,6 +464,54 @@ export function TrendBars({
           </div>
         );
       })}
+    </div>
+  );
+}
+
+
+/** Guest timeline axis: chart stays unlocked, history locks on the axis. */
+export function TrendTimeline({
+  lockedLabels,
+  allowedLabels,
+  ariaLabel,
+  leadSource,
+}: {
+  lockedLabels: string[];
+  allowedLabels: string[];
+  ariaLabel: string;
+  leadSource: string;
+}) {
+  return (
+    <div className="aw-num mt-2 flex items-stretch gap-0 text-xs">
+      <button
+        type="button"
+        aria-label={ariaLabel}
+        title={ariaLabel}
+        onClick={() =>
+          window.dispatchEvent(
+            new CustomEvent("awing:open-lead-form", {
+              detail: { source: leadSource },
+            })
+          )
+        }
+        className="flex min-h-11 flex-[5] cursor-pointer items-center justify-between gap-1 border-t border-dashed border-[var(--border-strong)] pr-2 text-[var(--v2-muted)] opacity-60 transition-opacity hover:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+      >
+        {lockedLabels.map((label, i) => (
+          <span key={`${label}-${i}`} className="hidden items-center gap-1 sm:inline-flex">
+            {i === 0 && <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+            {label}
+          </span>
+        ))}
+        <Lock className="h-3.5 w-3.5 shrink-0 sm:hidden" aria-hidden="true" />
+      </button>
+      <span aria-hidden="true" className="relative mx-1 w-px shrink-0 bg-[var(--accent)]">
+        <span className="absolute top-0 left-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--accent)]" />
+      </span>
+      <div className="flex min-h-11 flex-[2] items-center justify-between gap-1 pl-2 font-bold text-[var(--v2-ink)]">
+        {allowedLabels.map((label, i) => (
+          <span key={`${label}-${i}`}>{label}</span>
+        ))}
+      </div>
     </div>
   );
 }

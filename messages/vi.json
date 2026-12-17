@@ -350,7 +350,7 @@
       "lockMonthTitle": "Khám phá dữ liệu qua nhiều kỳ",
       "lockGranularityTitle": "Khám phá xu hướng tiếp cận",
       "lockLeadCta": "Tư vấn dữ liệu chuyên sâu",
-      "lockTrendCaption": "Hai kỳ gần nhất · Cột mờ minh họa dữ liệu lịch sử cần tư vấn.",
+      "lockTrendCaption": "Hai kỳ gần nhất · Các kỳ trước trên trục thời gian cần tư vấn để xem.",
       "monthNoData": "Kỳ này chưa có dữ liệu trong cửa sổ API hiện tại.",
       "click": {
         "close": "Đóng",
