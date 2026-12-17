@@ -373,6 +373,12 @@ export interface TrendBar {
   title: string;
   value: number;
   blurred?: boolean;
+  // Click layer: real bars link to the pinned-period URL (toggle), blurred
+  // guest bars open the lead form instead of revealing any number.
+  href?: string;
+  selected?: boolean;
+  ariaLabel?: string;
+  leadSource?: string;
 }
 
 /** Explorer trend columns: grow on entry, morph height on filter change. */
@@ -402,7 +408,7 @@ export function TrendBars({
   return (
     <div
       className="mt-4 flex h-52 items-end gap-1 border-b border-[var(--v2-border)] md:gap-1.5"
-      role="img"
+      role="group"
       aria-label={ariaLabel}
     >
       {bars.map((bar, index) => {
@@ -412,32 +418,73 @@ export function TrendBars({
             : bar.blurred
               ? bar.value
               : 0;
+        const column = (
+          <div
+            className={cn(
+              "w-full rounded-t transition-[opacity,box-shadow] duration-300",
+              bar.blurred
+                ? "bg-[var(--accent)] opacity-25 blur-[3px]"
+                : bar.value > 0
+                  ? "bg-[var(--accent)]"
+                  : "bg-[var(--border-strong)]",
+              bar.selected &&
+                "shadow-[inset_0_0_0_2px_var(--v2-ink)] brightness-110"
+            )}
+            style={{
+              height: grown ? (pct > 0 ? `${pct}%` : "3px") : "0%",
+              transition: reduced
+                ? "none"
+                : `height 550ms ${EASE} ${Math.min(index, 14) * 25}ms, box-shadow 300ms ${EASE}`,
+            }}
+          />
+        );
+        const columnClass = cn(
+          "flex h-full min-w-0 flex-1 items-end rounded-t px-px",
+          (bar.href || bar.blurred) &&
+            "cursor-pointer hover:bg-[var(--v2-region-card)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]",
+          bar.selected && "bg-[var(--v2-region-card)]"
+        );
+        if (bar.blurred) {
+          return (
+            <button
+              key={`${bar.period}-${index}`}
+              type="button"
+              title={bar.title || undefined}
+              aria-label={bar.ariaLabel}
+              className={columnClass}
+              onClick={() =>
+                window.dispatchEvent(
+                  new CustomEvent("awing:open-lead-form", {
+                    detail: { source: bar.leadSource ?? "network-v2-lock-trend" },
+                  })
+                )
+              }
+            >
+              {column}
+            </button>
+          );
+        }
+        if (bar.href) {
+          return (
+            <a
+              key={`${bar.period}-${index}`}
+              href={bar.href}
+              title={bar.title || undefined}
+              aria-label={bar.ariaLabel}
+              aria-current={bar.selected ? "true" : undefined}
+              className={columnClass}
+            >
+              {column}
+            </a>
+          );
+        }
         return (
           <div
             key={`${bar.period}-${index}`}
-            title={bar.title}
-            className="flex h-full min-w-0 flex-1 items-end"
+            title={bar.title || undefined}
+            className={columnClass}
           >
-            <div
-              className={cn(
-                "w-full rounded-t",
-                bar.blurred
-                  ? "bg-[var(--accent)] opacity-25 blur-[3px]"
-                  : bar.value > 0
-                    ? "bg-[var(--accent)]"
-                    : "bg-[var(--border-strong)]"
-              )}
-              style={{
-                height: grown
-                  ? pct > 0
-                    ? `${pct}%`
-                    : "3px"
-                  : "0%",
-                transition: reduced
-                  ? "none"
-                  : `height 550ms ${EASE} ${Math.min(index, 14) * 25}ms`,
-              }}
-            />
+            {column}
           </div>
         );
       })}

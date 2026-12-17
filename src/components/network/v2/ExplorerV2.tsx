@@ -1,7 +1,9 @@
 import React from "react";
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Section } from "@/components/ui/Section";
 import { LeadCtaButton } from "@/components/lead/v2/LeadDialogV2";
+import { CopyLinkButton, DataPopover, PartnerPanel } from "./interactions";
 import { Segments, V2Empty, V2Pill, V2Tabs } from "./parts";
 import { AnimatedNumber, Crossfade, FlipList, MotionScope, Reveal, SlideIndicator, TrendBars } from "./motion";
 import type { Locale } from "@/lib/i18n/config";
@@ -19,6 +21,11 @@ import {
   formatBeDateShort,
   formatInt,
   formatPct,
+  formatSignedPct,
+  leadSource,
+  parseCategory,
+  parsePartnerId,
+  parsePeriod,
   parseProvinceCode,
   parseRegion,
   provinceLabel,
@@ -30,7 +37,7 @@ import {
   type RegionCode,
 } from "@/lib/network/shared";
 import { cn } from "@/lib/utils";
-import { ChevronDown, Lock } from "lucide-react";
+import { ArrowUpRight, Check, ChevronDown, Info, Lock, Pin } from "lucide-react";
 import { getAuthState } from "@/lib/auth/session";
 
 // Explorer v2 follows Figma frame 161:45766 (Khám phá v2): hero, toolbar,
@@ -92,13 +99,38 @@ export async function NetworkExplorerV2({
   const asOfDate = snapshot?.asOf.date ?? provincesTop?.asOf.date ?? partnersTop?.as_of ?? null;
   const empty = <V2Empty title={t("common.emptyTitle")} description={t("common.emptyDesc")} />;
 
-  const href = (patch: Partial<Record<"region" | "province" | "g" | "month", string | null>>) => {
+  const knownCategories = new Set<string>([
+    ...((places?.rows.map((row) => row.business_category).filter(Boolean) as string[]) ?? []),
+    ...((partnersTop?.partners.map((x) => x.business_category).filter(Boolean) as string[]) ?? []),
+  ]);
+  const rawCategory = parseCategory(query.category);
+  const categoryParam = rawCategory && knownCategories.has(rawCategory) ? rawCategory : null;
+  const partnerId = parsePartnerId(query.partner);
+  const periodParam = parsePeriod(query.period);
+
+  const href = (
+    patch: Partial<
+      Record<"region" | "province" | "g" | "month" | "category" | "partner" | "period", string | null>
+    >
+  ) => {
     const next = new URLSearchParams();
-    const state = { region, province: provinceCode, g: granularity, month: selectedMonth, ...patch };
+    const state = {
+      region,
+      province: provinceCode,
+      g: granularity,
+      month: selectedMonth,
+      category: categoryParam,
+      partner: null as string | null,
+      period: periodParam,
+      ...patch,
+    };
     if (state.region) next.set("region", state.region);
     if (state.province) next.set("province", state.province);
     if (state.g && state.g !== "day") next.set("g", state.g);
     if (state.month && state.month !== currentMonth) next.set("month", state.month);
+    if (state.category) next.set("category", state.category);
+    if (state.partner) next.set("partner", state.partner);
+    if (state.period) next.set("period", state.period);
     const qs = next.toString();
     return `/${locale}/network/explorer${qs ? `?${qs}` : ""}`;
   };
@@ -141,6 +173,22 @@ export async function NetworkExplorerV2({
 
   const partners = partnersTop?.partners ?? [];
   const partnerMax = Math.max(0, ...partners.map((p) => p.views));
+  const partnersViewsTotal = partners.reduce((sum, x) => sum + x.views, 0);
+  // Category filter is client-side on the loaded top list; a deep-linked
+  // partner stays visible even if it falls outside the category filter.
+  const visiblePartners = categoryParam
+    ? partners.filter(
+        (x) => x.business_category === categoryParam || x.workspace_id === partnerId
+      )
+    : partners;
+  const pinnedPoint = periodParam
+    ? (points.find((point) => point.period === periodParam) ?? null)
+    : null;
+  const drillMonth =
+    isAccount && granularity === "month" && pinnedPoint
+      ? pinnedPoint.period.slice(0, 7)
+      : null;
+  const canDrillPinned = drillMonth != null && monthOptions.includes(drillMonth);
 
   const heading = (text: string) => (
     <h2 className="m-0 text-[28px] leading-tight font-medium tracking-tight md:text-[36px]">{text}</h2>
@@ -184,13 +232,32 @@ export async function NetworkExplorerV2({
               {t("common.updated", { date: formatBeDate(asOfDate, locale) })}
             </span>
           )}
+          {categoryParam && (
+            <span className="order-4 flex w-full flex-wrap items-center gap-x-4 gap-y-1">
+              <span className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--accent)] px-4 text-sm font-bold text-white">
+                <Check className="h-4 w-4" aria-hidden="true" />
+                {t("v2.click.categorySelected", { category: categoryParam })}
+              </span>
+              <Link
+                href={`${href({ category: null })}#categories`}
+                className="inline-flex min-h-11 items-center text-sm font-bold text-[var(--accent)] no-underline hover:underline"
+              >
+                {t("v2.click.clearCategory")}
+              </Link>
+              <CopyLinkButton
+                href={href({})}
+                label={t("v2.click.copyLink")}
+                copiedLabel={t("v2.click.copied")}
+              />
+            </span>
+          )}
         </div>
       </div>
 
       <Section className="pb-14 md:pb-20">
 
         {/* Reach over time */}
-        <Reveal className="mt-12"><div>
+        <Reveal className="mt-12"><div id="trend" className="scroll-mt-40">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               {heading(t("v2.exTrend"))}
@@ -217,7 +284,7 @@ export async function NetworkExplorerV2({
                         {monthLabel(ym)}<Lock className="h-4 w-4" aria-hidden="true" />
                       </span>
                     ) : (
-                      <a key={ym} href={href({ month: ym })} className={cn("block rounded-lg px-3 py-2.5 text-sm no-underline hover:bg-[var(--v2-region-card)]", ym === selectedMonth ? "font-bold text-[var(--accent)]" : "text-[var(--v2-ink)]")}>{monthLabel(ym)}</a>
+                      <a key={ym} href={href({ month: ym, period: null })} className={cn("block rounded-lg px-3 py-2.5 text-sm no-underline hover:bg-[var(--v2-region-card)]", ym === selectedMonth ? "font-bold text-[var(--accent)]" : "text-[var(--v2-ink)]")}>{monthLabel(ym)}</a>
                     );
                   })}
                   {!isAccount && (
@@ -240,7 +307,7 @@ export async function NetworkExplorerV2({
                         {t(`explorer.${g}`)}<Lock className="h-4 w-4" aria-hidden="true" />
                       </span>
                     ) : (
-                      <a key={g} href={href({ g })} className={cn("block rounded-lg px-3 py-2.5 text-sm no-underline hover:bg-[var(--v2-region-card)]", g === granularity ? "font-bold text-[var(--accent)]" : "text-[var(--v2-ink)]")}>{t(`explorer.${g}`)}</a>
+                      <a key={g} href={href({ g, period: null })} className={cn("block rounded-lg px-3 py-2.5 text-sm no-underline hover:bg-[var(--v2-region-card)]", g === granularity ? "font-bold text-[var(--accent)]" : "text-[var(--v2-ink)]")}>{t(`explorer.${g}`)}</a>
                     );
                   })}
                   {!isAccount && (
@@ -256,40 +323,171 @@ export async function NetworkExplorerV2({
 
           {snapshot ? (
             <>
-              <dl className="mt-8 grid grid-cols-2 border-t border-[var(--v2-border)] md:grid-cols-3">
-                <div className="min-w-0 p-5 md:p-7">
-                  <dt className="text-sm text-[var(--v2-muted)]">{`${t("v2.exTotalReach")} · ${scopeLabel}`}</dt>
-                  <dd className="aw-num m-0 mt-2 text-[28px] leading-none font-medium break-words md:text-[36px]">
-                    <AnimatedNumber value={snapshot.views} locale={locale} duration={600} />
-                  </dd>
-                </div>
-                <div className="min-w-0 p-5 md:p-7">
-                  <dt className="text-sm text-[var(--v2-muted)]">{`${t("v2.exAvgMonth")} · ${scopeLabel}`}</dt>
-                  <dd className="aw-num m-0 mt-2 text-[28px] leading-none font-medium break-words md:text-[36px]">
-                    {isAccount ? (
-                      <>
-                        <AnimatedNumber value={snapshot.per_day} locale={locale} duration={600} delay={40} />
-                        <span className="text-base text-[var(--v2-muted)]"> {t("explorer.perDaySuffix")}</span>
-                      </>
-                    ) : (
-                      <AnimatedNumber value={snapshot.views} locale={locale} duration={600} delay={40} />
-                    )}
-                  </dd>
-                </div>
-                <div className="min-w-0 p-5 md:p-7">
-                  <dt className="text-sm text-[var(--v2-muted)]">{`${t("v2.exPeak")} · ${t("common.nationwide")}`}</dt>
-                  <dd className="aw-num m-0 mt-2 text-[28px] leading-none font-medium break-words md:text-[36px]">
-                    {peak ? (
-                      <>
+              <div className="mt-8 grid grid-cols-2 border-t border-[var(--v2-border)] md:grid-cols-3">
+                <DataPopover
+                  title={t("v2.exTotalReach")}
+                  closeLabel={t("v2.click.close")}
+                  wrapperClassName="min-w-0"
+                  triggerClassName="block h-full w-full p-5 text-left transition-shadow hover:shadow-[inset_0_0_0_2px_var(--accent)] md:p-7"
+                  trigger={
+                    <>
+                      <span className="flex items-center gap-1.5 text-sm text-[var(--v2-muted)]">
+                        {`${t("v2.exTotalReach")} · ${scopeLabel}`}
+                        <Info className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      </span>
+                      <span className="aw-num mt-2 block text-[28px] leading-none font-medium break-words md:text-[36px]">
+                        <AnimatedNumber value={snapshot.views} locale={locale} duration={600} />
+                      </span>
+                    </>
+                  }
+                >
+                  <h3 className="m-0 pr-10 text-lg font-bold text-[var(--v2-ink)]">{t("v2.exTotalReach")}</h3>
+                  <p className="mt-2 mb-0 text-sm leading-6 text-[var(--v2-muted)]">{t("v2.click.summaryTotalDef")}</p>
+                  <dl className="mt-4 space-y-2 text-sm">
+                    <div className="flex items-baseline justify-between gap-4">
+                      <dt className="text-[var(--v2-muted)]">{t("v2.click.exactValue")}</dt>
+                      <dd className="aw-num m-0 font-bold text-[var(--v2-ink)]">{formatInt(snapshot.views, locale)}</dd>
+                    </div>
+                    <div className="flex items-baseline justify-between gap-4">
+                      <dt className="text-[var(--v2-muted)]">{t("v2.click.period")}</dt>
+                      <dd className="aw-num m-0 font-bold text-[var(--v2-ink)]">
+                        {formatBeDate(snapshot.from, locale)} – {formatBeDate(snapshot.to, locale)}
+                      </dd>
+                    </div>
+                  </dl>
+                  <p className="mt-3 mb-0 text-sm font-bold text-[var(--v2-ink)]">
+                    {t("v2.click.summaryScope", { scope: scopeLabel })}
+                  </p>
+                  <p className="mt-2 mb-0 text-sm text-[var(--v2-muted)]">{t("explorer.trendNationwideNote")}</p>
+                </DataPopover>
+                <DataPopover
+                  title={t("v2.exAvgMonth")}
+                  closeLabel={t("v2.click.close")}
+                  wrapperClassName="min-w-0"
+                  triggerClassName="block h-full w-full p-5 text-left transition-shadow hover:shadow-[inset_0_0_0_2px_var(--accent)] md:p-7"
+                  trigger={
+                    <>
+                      <span className="flex items-center gap-1.5 text-sm text-[var(--v2-muted)]">
+                        {`${t("v2.exAvgMonth")} · ${scopeLabel}`}
+                        <Info className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      </span>
+                      <span className="aw-num mt-2 block text-[28px] leading-none font-medium break-words md:text-[36px]">
+                        {isAccount ? (
+                          <>
+                            <AnimatedNumber value={snapshot.per_day} locale={locale} duration={600} delay={40} />
+                            <span className="text-base text-[var(--v2-muted)]"> {t("explorer.perDaySuffix")}</span>
+                          </>
+                        ) : (
+                          <AnimatedNumber value={snapshot.views} locale={locale} duration={600} delay={40} />
+                        )}
+                      </span>
+                    </>
+                  }
+                >
+                  <h3 className="m-0 pr-10 text-lg font-bold text-[var(--v2-ink)]">{t("v2.exAvgMonth")}</h3>
+                  <p className="mt-2 mb-0 text-sm leading-6 text-[var(--v2-muted)]">
+                    {isAccount ? t("v2.click.summaryAvgAccountDef") : t("v2.click.summaryAvgGuestDef")}
+                  </p>
+                  <dl className="mt-4 space-y-2 text-sm">
+                    <div className="flex items-baseline justify-between gap-4">
+                      <dt className="text-[var(--v2-muted)]">{t("v2.click.exactValue")}</dt>
+                      <dd className="aw-num m-0 font-bold text-[var(--v2-ink)]">
+                        {formatInt(isAccount ? snapshot.per_day : snapshot.views, locale)}
+                        {isAccount ? ` ${t("explorer.perDaySuffix")}` : ""}
+                      </dd>
+                    </div>
+                    <div className="flex items-baseline justify-between gap-4">
+                      <dt className="text-[var(--v2-muted)]">{t("v2.click.period")}</dt>
+                      <dd className="aw-num m-0 font-bold text-[var(--v2-ink)]">
+                        {formatBeDate(snapshot.from, locale)} – {formatBeDate(snapshot.to, locale)}
+                      </dd>
+                    </div>
+                  </dl>
+                  <p className="mt-3 mb-0 text-sm font-bold text-[var(--v2-ink)]">
+                    {t("v2.click.summaryScope", { scope: scopeLabel })}
+                  </p>
+                </DataPopover>
+                <div className="min-w-0">
+                  {peak ? (
+                    <Link
+                      href={`${href({ period: peak.period })}#trend`}
+                      aria-label={t("v2.click.peakPin")}
+                      className="block h-full p-5 text-[var(--v2-ink)] no-underline transition-shadow hover:shadow-[inset_0_0_0_2px_var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] md:p-7"
+                    >
+                      <span className="flex items-center gap-1.5 text-sm text-[var(--v2-muted)]">
+                        {`${t("v2.exPeak")} · ${t("common.nationwide")}`}
+                        <Pin className="h-4 w-4 shrink-0 text-[var(--accent)]" aria-hidden="true" />
+                      </span>
+                      <span className="aw-num mt-2 block text-[28px] leading-none font-medium break-words md:text-[36px]">
                         <AnimatedNumber value={peak.value} locale={locale} duration={600} delay={80} />
                         <span className="text-base text-[var(--v2-muted)]"> · {periodLabel(peak.period)}</span>
-                      </>
-                    ) : (
-                      "—"
-                    )}
-                  </dd>
+                      </span>
+                    </Link>
+                  ) : (
+                    <div className="p-5 md:p-7">
+                      <p className="m-0 text-sm text-[var(--v2-muted)]">{`${t("v2.exPeak")} · ${t("common.nationwide")}`}</p>
+                      <p className="aw-num mt-2 mb-0 text-[28px] leading-none font-medium md:text-[36px]">—</p>
+                    </div>
+                  )}
                 </div>
-              </dl>
+              </div>
+              {pinnedPoint ? (
+                <div className="aw-v2-pop mt-6 rounded-[20px] border-2 border-[var(--accent)] bg-[var(--v2-region-card)] px-5 py-4">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <p className="m-0 flex items-center gap-2 text-sm font-bold text-[var(--accent)]">
+                        <Pin className="h-4 w-4" aria-hidden="true" />
+                        {t("v2.click.trendDetail", { period: periodLabel(pinnedPoint.period) })}
+                        {` · ${t("common.nationwide")}`}
+                      </p>
+                      <p className="aw-num mt-2 mb-0 text-[32px] leading-none font-medium">
+                        {formatInt(pinnedPoint.value, locale)}
+                        <span className="ml-2 text-sm text-[var(--v2-muted)]">{t("common.reach")}</span>
+                      </p>
+                      <p className="aw-num mt-2 mb-0 text-sm text-[var(--v2-muted)]">
+                        {pinnedPoint.prev_value != null && (
+                          <>
+                            {t("v2.click.trendPrev")}: {formatInt(pinnedPoint.prev_value, locale)}
+                          </>
+                        )}
+                        {pinnedPoint.diff_pct != null && (
+                          <>
+                            {" · "}
+                            {t("v2.click.trendDiff")}:{" "}
+                            <span className="font-bold text-[var(--v2-ink)]">
+                              {formatSignedPct(pinnedPoint.diff_pct, locale)}
+                            </span>
+                          </>
+                        )}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-4">
+                      {canDrillPinned && drillMonth && (
+                        <Link
+                          href={`${href({ g: "week", month: drillMonth, period: null })}#trend`}
+                          className="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-[var(--accent)] no-underline hover:underline"
+                        >
+                          {t("v2.click.trendDrill")}
+                          <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                        </Link>
+                      )}
+                      <CopyLinkButton
+                        href={`${href({ period: pinnedPoint.period })}#trend`}
+                        label={t("v2.click.copyLink")}
+                        copiedLabel={t("v2.click.copied")}
+                      />
+                      <Link
+                        href={`${href({ period: null })}#trend`}
+                        className="inline-flex min-h-11 items-center text-sm font-bold text-[var(--v2-muted)] no-underline hover:underline"
+                      >
+                        {t("v2.click.trendUnpin")}
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <p className="mt-4 mb-0 text-sm text-[var(--v2-muted)]">{t("v2.click.trendPinHint")}</p>
+              )}
               <TrendBars
                 ariaLabel={t("v2.exReach")}
                 max={chartMax}
@@ -301,14 +499,35 @@ export async function NetworkExplorerV2({
                         title: "",
                         value: h,
                         blurred: true,
+                        ariaLabel: t("v2.click.trendBlurredAria"),
+                        leadSource: leadSource("network-v2-lock-trend", {
+                          scope: scopeLabel,
+                          category: categoryParam,
+                        }),
                       }))
                     : []),
-                  ...chartPoints.map((point) => ({
-                    period: point.period,
-                    label: periodLabel(point.period),
-                    title: `${periodLabel(point.period)} · ${formatInt(point.value, locale)}`,
-                    value: point.value,
-                  })),
+                  ...points.map((point) => {
+                    const drill =
+                      isAccount &&
+                      granularity === "month" &&
+                      monthOptions.includes(point.period.slice(0, 7));
+                    return {
+                      period: point.period,
+                      label: periodLabel(point.period),
+                      title: `${periodLabel(point.period)} · ${formatInt(point.value, locale)}`,
+                      value: point.value,
+                      selected: pinnedPoint?.period === point.period,
+                      ariaLabel: t("v2.click.trendBarAria", {
+                        period: periodLabel(point.period),
+                        value: formatInt(point.value, locale),
+                      }),
+                      href: drill
+                        ? `${href({ g: "week", month: point.period.slice(0, 7), period: null })}#trend`
+                        : `${href({
+                            period: pinnedPoint?.period === point.period ? null : point.period,
+                          })}#trend`,
+                    };
+                  }),
                 ]}
               />
               <div className="aw-num mt-2 flex justify-between text-xs text-[var(--v2-muted)]">
@@ -335,7 +554,7 @@ export async function NetworkExplorerV2({
         </div></Reveal>
 
         {/* Category structure */}
-        <Reveal className="mt-16"><div>
+        <Reveal className="mt-16"><div id="categories" className="scroll-mt-40">
           {heading2(t("v2.exCatA"), t("v2.exCatB"))}
           {places && (
             <p className="mt-2 mb-0 text-sm text-[var(--v2-muted)]">
@@ -346,33 +565,47 @@ export async function NetworkExplorerV2({
           {scopedCategories.length > 0 ? (
             <>
               <FlipList className="mt-7 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-                {scopedCategories.slice(0, 6).map((cat, index) => (
-                  <div
-                    key={cat.category}
-                    data-flip-key={cat.category}
-                    className={cn(
-                      "flex min-h-[168px] flex-col justify-between rounded-[24px] p-5 transition-colors duration-500",
-                      index === 0 ? "bg-[var(--accent)] text-white" : "bg-[var(--v2-region-card)]"
-                    )}
-                  >
-                    <p className="m-0 text-sm leading-5 font-bold">{cat.category}</p>
-                    <div>
-                      <p className="aw-num m-0 text-[36px] leading-none font-medium">
-                        {classifiedScoped > 0 ? (
-                          <AnimatedNumber value={(cat.scoped / classifiedScoped) * 100} format="pct0" locale={locale} delay={index * 35} />
-                        ) : (
-                          "—"
+                {scopedCategories.slice(0, 6).map((cat, index) => {
+                  const selected = categoryParam === cat.category;
+                  return (
+                    <Link
+                      key={cat.category}
+                      data-flip-key={cat.category}
+                      href={`${href({ category: selected ? null : cat.category })}#categories`}
+                      aria-current={selected ? "true" : undefined}
+                      aria-label={t("v2.click.categoryCardAria", { category: cat.category })}
+                      className={cn(
+                        "flex min-h-[168px] flex-col justify-between rounded-[24px] p-5 no-underline transition-[colors,box-shadow] duration-500 hover:shadow-[inset_0_0_0_2px_var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]",
+                        index === 0 ? "bg-[var(--accent)] text-white" : "bg-[var(--v2-region-card)] text-[var(--v2-ink)]",
+                        selected && "shadow-[inset_0_0_0_3px_var(--v2-ink)]"
+                      )}
+                    >
+                      <p className="m-0 flex items-start justify-between gap-2 text-sm leading-5 font-bold">
+                        {cat.category}
+                        {selected && (
+                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--v2-ink)] text-white">
+                            <Check className="h-4 w-4" aria-hidden="true" />
+                          </span>
                         )}
                       </p>
-                      <p className={cn("mt-1 mb-0 text-sm", index === 0 ? "text-white/85" : "text-[var(--v2-muted)]")}>
-                        {t("v2.exShareOfPlaces")}
-                      </p>
-                      <p className={cn("aw-num mt-3 mb-0 text-sm font-bold", index === 0 ? "text-white" : "")}>
-                        {t("common.places")} · <AnimatedNumber value={cat.scoped} locale={locale} delay={index * 35} />
-                      </p>
-                    </div>
-                  </div>
-                ))}
+                      <div>
+                        <p className="aw-num m-0 text-[36px] leading-none font-medium">
+                          {classifiedScoped > 0 ? (
+                            <AnimatedNumber value={(cat.scoped / classifiedScoped) * 100} format="pct0" locale={locale} delay={index * 35} />
+                          ) : (
+                            "—"
+                          )}
+                        </p>
+                        <p className={cn("mt-1 mb-0 text-sm", index === 0 ? "text-white/85" : "text-[var(--v2-muted)]")}>
+                          {t("v2.exShareOfPlaces")}
+                        </p>
+                        <p className={cn("aw-num mt-3 mb-0 text-sm font-bold", index === 0 ? "text-white" : "")}>
+                          {t("common.places")} · <AnimatedNumber value={cat.scoped} locale={locale} delay={index * 35} />
+                        </p>
+                      </div>
+                    </Link>
+                  );
+                })}
               </FlipList>
               <p className="mt-3 mb-0 text-sm text-[var(--v2-muted)]">
                 {t("explorer.categoryNote", {
@@ -388,56 +621,130 @@ export async function NetworkExplorerV2({
 
         {/* Partners + matrix */}
         <Reveal className="mt-16"><div>
-          <div className="min-w-0">
+          <div id="partners" className="min-w-0 scroll-mt-40">
             {heading2(t("v2.exPartnersA"), t("v2.exPartnersB"))}
             <p className="mt-2 mb-0 text-sm text-[var(--v2-muted)]">
               {t("v2.exPartnersSub")} · {scopeLabel}
+              {categoryParam &&
+                ` · ${t("v2.click.partnersFiltered", {
+                  count: visiblePartners.filter((x) => x.business_category === categoryParam).length,
+                  category: categoryParam,
+                })}`}
             </p>
             {partners.length > 0 ? (
-              <FlipList as="ol" className="mt-6 list-none p-0">
-                {partners.map((partner) => (
-                  <li
-                    key={partner.workspace_id}
-                    data-flip-key={partner.workspace_id}
-                    className="flex min-h-16 items-center gap-4 border-b border-[var(--v2-border)] py-3"
+              visiblePartners.length > 0 ? (
+                <FlipList as="ol" className="mt-6 list-none p-0">
+                  {visiblePartners.map((partner) => {
+                    const logo = partnerLogos.get(normalizeBrandName(partner.workspace_name));
+                    return (
+                      <li
+                        key={partner.workspace_id}
+                        data-flip-key={partner.workspace_id}
+                        className="border-b border-[var(--v2-border)]"
+                      >
+                        <PartnerPanel
+                          name={partner.workspace_name}
+                          subtitle={partner.business_category}
+                          logoUrl={logo}
+                          defaultOpen={partnerId === partner.workspace_id}
+                          ariaLabel={t("v2.click.partnerAria", { name: partner.workspace_name })}
+                          closeLabel={t("v2.click.close")}
+                          copyHref={`${href({ partner: String(partner.workspace_id) })}#partners`}
+                          copyLabel={t("v2.click.copyLink")}
+                          copiedLabel={t("v2.click.copied")}
+                          leadSource={leadSource("network-v2-partner", {
+                            partner_id: partner.workspace_id,
+                            partner: partner.workspace_name,
+                            category: partner.business_category,
+                            scope: scopeLabel,
+                            region: region ?? undefined,
+                            province: provinceCode ?? undefined,
+                          })}
+                          leadLabel={
+                            partner.business_category
+                              ? t("v2.click.partnerLeadCategory", { category: partner.business_category })
+                              : t("v2.click.partnerLead")
+                          }
+                          stats={[
+                            { label: t("common.reach"), value: formatInt(partner.views, locale) },
+                            { label: t("common.places"), value: formatInt(partner.places, locale) },
+                            { label: t("v2.click.rank"), value: `#${partner.rank}` },
+                            {
+                              label: t("v2.click.shareInScope"),
+                              value:
+                                partnersViewsTotal > 0
+                                  ? formatPct((partner.views / partnersViewsTotal) * 100, locale)
+                                  : "—",
+                            },
+                            {
+                              label: t("v2.click.avgPerPlace"),
+                              value:
+                                partner.places > 0
+                                  ? formatInt(partner.views / partner.places, locale)
+                                  : "—",
+                            },
+                            ...(partner.workspace_class
+                              ? [{ label: t("v2.click.workspaceClass"), value: partner.workspace_class }]
+                              : []),
+                          ]}
+                          triggerClassName="flex min-h-16 w-full items-center gap-4 py-3 text-left transition-colors hover:bg-[var(--v2-region-card)]"
+                          trigger={
+                            <>
+                              <span className="aw-num w-7 shrink-0 text-sm text-[var(--v2-muted)]">
+                                {String(partner.rank).padStart(2, "0")}
+                              </span>
+                              {logo && (
+                                // eslint-disable-next-line @next/next/no-img-element -- Strapi media logo, host from env
+                                <img
+                                  src={logo}
+                                  alt=""
+                                  className="h-8 w-16 shrink-0 object-contain object-left"
+                                  loading="lazy"
+                                />
+                              )}
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate font-medium">{partner.workspace_name}</span>
+                                <span className="block truncate text-sm text-[var(--v2-muted)]">
+                                  {partner.business_category ?? "—"} ·{" "}
+                                  <AnimatedNumber value={partner.places} locale={locale} /> {t("common.places")}
+                                </span>
+                              </span>
+                              <span className="aw-num hidden text-sm font-bold sm:inline">
+                                <AnimatedNumber value={partner.views} locale={locale} />
+                              </span>
+                              <Segments value={partner.views} max={partnerMax} />
+                              <ArrowUpRight className="h-4 w-4 shrink-0 text-[var(--accent)]" aria-hidden="true" />
+                            </>
+                          }
+                        />
+                      </li>
+                    );
+                  })}
+                </FlipList>
+              ) : (
+                <div className="mt-6 rounded-[20px] bg-[var(--v2-region-card)] px-5 py-6">
+                  <p className="m-0 font-bold">{t("v2.click.partnersEmptyCategory")}</p>
+                  <Link
+                    href={`${href({ category: null })}#partners`}
+                    className="mt-2 inline-flex min-h-11 items-center text-sm font-bold text-[var(--accent)] no-underline hover:underline"
                   >
-                    <span className="aw-num w-7 shrink-0 text-sm text-[var(--v2-muted)]">
-                      {String(partner.rank).padStart(2, "0")}
-                    </span>
-                    {partnerLogos.get(normalizeBrandName(partner.workspace_name)) && (
-                      // eslint-disable-next-line @next/next/no-img-element -- Strapi media logo, host from env
-                      <img
-                        src={partnerLogos.get(normalizeBrandName(partner.workspace_name))}
-                        alt=""
-                        className="h-8 w-16 shrink-0 object-contain object-left"
-                        loading="lazy"
-                      />
-                    )}
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-medium">{partner.workspace_name}</span>
-                      <span className="block truncate text-sm text-[var(--v2-muted)]">
-                        {partner.business_category ?? "—"} · <AnimatedNumber value={partner.places} locale={locale} /> {t("common.places")}
-                      </span>
-                    </span>
-                    <span className="aw-num hidden text-sm font-bold sm:inline">
-                      <AnimatedNumber value={partner.views} locale={locale} />
-                    </span>
-                    <Segments value={partner.views} max={partnerMax} />
-                  </li>
-                ))}
-              </FlipList>
+                    {t("v2.click.clearCategory")}
+                  </Link>
+                </div>
+              )
             ) : (
               <div className="mt-6">{empty}</div>
             )}
           </div>
 
-          <div className="mt-16 min-w-0">
+          <div id="matrix" className="mt-16 min-w-0 scroll-mt-40">
             {heading2(t("v2.exMatrixA"), t("v2.exMatrixB"))}
             {places && (
               <p className="mt-2 mb-0 text-sm text-[var(--v2-muted)]">
                 {t("v2.exMatrixSub")} · {formatBeDate(places.date, locale)}
               </p>
             )}
+            <p className="mt-1 mb-0 text-sm font-bold text-[var(--accent)]">{t("v2.click.matrixHint")}</p>
             {matrixCategories.length > 0 ? (
               <div className="mt-6 overflow-x-auto">
                 <table className="w-full min-w-[440px] border-separate border-spacing-1 text-sm">
@@ -445,43 +752,95 @@ export async function NetworkExplorerV2({
                     <tr className="text-left text-[var(--v2-muted)]">
                       <th className="py-1 pr-2 font-bold">{t("common.category")}</th>
                       {REGION_CODES.map((code) => (
-                        <th key={code} className="px-2 py-1 text-right font-bold">
-                          {regionLabel(code)}
+                        <th key={code} className="px-1 py-1 text-right font-bold">
+                          <Link
+                            href={`${href({
+                              region: region === code ? null : code,
+                              province: null,
+                            })}#matrix`}
+                            aria-current={region === code ? "true" : undefined}
+                            aria-label={t("v2.click.matrixRegionAria", { region: regionLabel(code) })}
+                            className={cn(
+                              "inline-flex min-h-11 items-center rounded-lg px-2 no-underline hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]",
+                              region === code ? "text-[var(--accent)] underline" : "text-[var(--v2-muted)]"
+                            )}
+                          >
+                            {regionLabel(code)}
+                          </Link>
                         </th>
                       ))}
                       <th className="py-1 pl-2 text-right font-bold">{t("explorer.matrixTotal")}</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {matrixCategories.map((cat) => (
-                      <tr key={cat.category}>
-                        <td className="max-w-[180px] py-1 pr-2 font-bold">{cat.category}</td>
-                        {REGION_CODES.map((code) => (
-                          <td
-                            key={code}
-                            className="aw-num rounded-md px-2 py-2 text-right font-bold transition-colors duration-[450ms]"
-                            style={{
-                              backgroundColor: seqColorV2(matrixShare(cat, code), matrixMax),
-                              color: seqTextColorV2(matrixShare(cat, code), matrixMax),
-                            }}
-                          >
-                            <AnimatedNumber value={matrixShare(cat, code)} format="pct0" locale={locale} duration={450} />
+                    {matrixCategories.map((cat) => {
+                      const rowSelected = categoryParam === cat.category;
+                      return (
+                        <tr key={cat.category} className={rowSelected ? "bg-[var(--v2-region-card)]" : undefined}>
+                          <td className="max-w-[180px] py-1 pr-2 font-bold">
+                            <Link
+                              href={`${href({ category: rowSelected ? null : cat.category })}#matrix`}
+                              aria-current={rowSelected ? "true" : undefined}
+                              aria-label={t("v2.click.matrixCategoryAria", { category: cat.category })}
+                              className={cn(
+                                "inline-flex min-h-11 items-center rounded-lg px-1 no-underline hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]",
+                                rowSelected ? "text-[var(--accent)] underline" : "text-[var(--v2-ink)]"
+                              )}
+                            >
+                              {cat.category}
+                            </Link>
                           </td>
-                        ))}
-                        <td className="aw-num py-2 pl-2 text-right font-extrabold">
-                          {matrixCategories.reduce((sum, c) => sum + c.places, 0) > 0 ? (
-                            <AnimatedNumber
-                              value={(cat.places / matrixCategories.reduce((sum, c) => sum + c.places, 0)) * 100}
-                              format="pct0"
-                              locale={locale}
-                              duration={450}
-                            />
-                          ) : (
-                            "—"
-                          )}
-                        </td>
-                      </tr>
-                    ))}
+                          {REGION_CODES.map((code) => {
+                            const cellSelected = rowSelected && region === code;
+                            const share = matrixShare(cat, code);
+                            return (
+                              <td key={code} className="p-0">
+                                <Link
+                                  href={`${href({
+                                    region: cellSelected ? null : code,
+                                    province: null,
+                                    category: cellSelected ? null : cat.category,
+                                  })}#matrix`}
+                                  aria-current={cellSelected ? "true" : undefined}
+                                  aria-label={t("v2.click.matrixCellAria", {
+                                    category: cat.category,
+                                    region: regionLabel(code),
+                                    places: formatInt(cat.byMien[code], locale),
+                                    pct: formatPct(share, locale, 0),
+                                  })}
+                                  title={`${cat.category} · ${regionLabel(code)}: ${formatInt(cat.byMien[code], locale)} ${t("common.places")} (${formatPct(share, locale)})`}
+                                  className={cn(
+                                    "aw-num flex min-h-11 flex-col items-end justify-center rounded-md px-2 py-1.5 font-bold no-underline transition-[colors,box-shadow] duration-[450ms] hover:shadow-[inset_0_0_0_2px_var(--v2-ink)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent)]",
+                                    cellSelected && "shadow-[inset_0_0_0_3px_var(--v2-ink)]"
+                                  )}
+                                  style={{
+                                    backgroundColor: seqColorV2(share, matrixMax),
+                                    color: seqTextColorV2(share, matrixMax),
+                                  }}
+                                >
+                                  <AnimatedNumber value={share} format="pct0" locale={locale} duration={450} />
+                                  <span className="text-[11px] leading-4 font-medium opacity-85">
+                                    {formatInt(cat.byMien[code], locale)}
+                                  </span>
+                                </Link>
+                              </td>
+                            );
+                          })}
+                          <td className="aw-num py-2 pl-2 text-right font-extrabold">
+                            {matrixCategories.reduce((sum, c) => sum + c.places, 0) > 0 ? (
+                              <AnimatedNumber
+                                value={(cat.places / matrixCategories.reduce((sum, c) => sum + c.places, 0)) * 100}
+                                format="pct0"
+                                locale={locale}
+                                duration={450}
+                              />
+                            ) : (
+                              "—"
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
                     <tr className="font-extrabold">
                       <td className="py-2 pr-2">{t("v2.exMatrixTotalShare")}</td>
                       {REGION_CODES.map((code) => (
@@ -510,7 +869,7 @@ export async function NetworkExplorerV2({
             <h2 className="m-0 text-[28px] leading-tight font-medium tracking-tight text-[var(--v2-ink)] md:text-[36px]">{t("v2.exCtaTitle")}</h2>
             <p className="mt-2 mb-0 text-sm text-[var(--v2-muted)]">{t("v2.exLeadSub")}</p>
           </div>
-          <LeadCtaButton source="network-v2-explorer" label={t("v2.ctaLead")} />
+          <LeadCtaButton source={leadSource("network-v2-explorer", { scope: scopeLabel, region: region ?? undefined, province: provinceCode ?? undefined, category: categoryParam })} label={t("v2.ctaLead")} />
         </div></Reveal>
       </Section>
       </MotionScope>

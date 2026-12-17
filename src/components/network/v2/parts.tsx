@@ -133,7 +133,12 @@ export function DotMap({
           <a
             key={cell.code}
             href={hrefFor(cell.code)}
-            aria-label={province?.province_name ?? cell.code}
+            aria-label={
+              province
+                ? `${provinceLabel(province.province_name, locale)} · ${formatCompact(views, locale)}`
+                : cell.code
+            }
+            aria-current={selected ? "true" : undefined}
             style={{ opacity: dimmed ? 0.15 : 1 }}
             className="aw-v2-map-link hover:opacity-70"
           >

@@ -106,6 +106,34 @@ export function parseProvinceCode(value: string | string[] | undefined): string 
   return typeof value === "string" && /^\d{6}$/.test(value) ? value : null;
 }
 
+// Category deep-link param; validated against known categories by the caller.
+export function parseCategory(value: string | string[] | undefined): string | null {
+  return typeof value === "string" && value.length > 0 && value.length <= 120 ? value : null;
+}
+
+export function parsePartnerId(value: string | string[] | undefined): number | null {
+  if (typeof value !== "string" || !/^\d{1,12}$/.test(value)) return null;
+  const id = Number(value);
+  return id > 0 ? id : null;
+}
+
+// Trend pin param: month "2026-12" or a date "2026-12-17" (BE period shapes).
+export function parsePeriod(value: string | string[] | undefined): string | null {
+  return typeof value === "string" && /^\d{4}-\d{2}(-\d{2})?$/.test(value) ? value : null;
+}
+
+// Lead source with click context, e.g.
+// "network-v2-partner|id:123|name:Winmart|category:Supermarket/Mart" so sales
+// sees the exact scope the visitor was looking at. Values are flattened.
+export function leadSource(base: string, context: Record<string, string | number | null | undefined>): string {
+  const parts = [base];
+  for (const [key, value] of Object.entries(context)) {
+    if (value == null || value === "") continue;
+    parts.push(`${key}:${String(value).replace(/[|\n\r]+/g, " ").trim()}`);
+  }
+  return parts.join("|").slice(0, 220);
+}
+
 // Compact number per locale, e.g. vi 36,3 Tr / en 36.3M.
 export function formatCompact(value: number, locale: Locale): string {
   if (!Number.isFinite(value)) return "0";
