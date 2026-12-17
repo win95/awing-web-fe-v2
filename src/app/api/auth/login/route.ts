@@ -9,6 +9,12 @@ const cookieOpts = { httpOnly: true, sameSite: "lax" as const, path: "/", secure
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => ({}))) as { email?: string; password?: string };
   if (!body.email || !body.password) return NextResponse.json({ error: "invalid_credentials" }, { status: 401 });
+  // TEMP account wins when configured: BE 401 must not block the env demo login.
+  if (tempLoginEnabled() && verifyTempCredentials(body.email, body.password)) {
+    const out = NextResponse.json({ ok: true, temp: true });
+    out.cookies.set(TEMP_SESSION_COOKIE, createTempSession(body.email), { ...cookieOpts, maxAge: 7 * 24 * 3600 });
+    return out;
+  }
   if (keycloakEnabled()) {
     try {
       const res = await fetch(`${BACKEND_URL}/v1/auth/login`, {
@@ -28,7 +34,7 @@ export async function POST(request: Request) {
       }
     } catch { /* fall through to TEMP fallback below */ }
   }
-  // TEMP fallback only when Keycloak/BE auth is unavailable or disabled.
+  // TEMP already checked above; reaching here means credentials did not match.
   if (tempLoginEnabled() && verifyTempCredentials(body.email, body.password)) {
     const out = NextResponse.json({ ok: true, temp: true });
     out.cookies.set(TEMP_SESSION_COOKIE, createTempSession(body.email), { ...cookieOpts, maxAge: 7 * 24 * 3600 });
