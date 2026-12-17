@@ -114,7 +114,8 @@ export function LeadFormV2({
         regions,
         consentContact,
         consentMarketing,
-        turnstileToken: null,
+        // Honeypot: hidden field, humans leave empty (BE drops filled).
+        website: String(new FormData(formRef.current ?? undefined).get("website") ?? ""),
         utm: Object.keys(utm).length ? utm : undefined,
         source,
         language: locale,
@@ -160,6 +161,15 @@ export function LeadFormV2({
 
   return (
     <form ref={formRef} onSubmit={submitDetails} noValidate className="text-left">
+      {/* Honeypot anti-bot: hidden from humans, bots tend to fill it. */}
+      <input
+        type="text"
+        name="website"
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden="true"
+        className="absolute -left-[9999px] h-0 w-0 opacity-0"
+      />
       {header}
       <p className="mt-2 mb-0 text-sm text-[var(--ink-muted)]">{t("v2.description")}</p>
       <ul className="mt-4 mb-0 grid list-none gap-2 p-0 text-sm font-bold">
