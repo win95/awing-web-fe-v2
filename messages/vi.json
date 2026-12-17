@@ -308,7 +308,7 @@
       "ctaLead": "Trao đổi với chuyên gia",
       "footnote": "Số liệu tổng hợp hằng ngày từ các điểm truy cập AWING; khách xem số làm tròn và tỷ trọng tương đối.",
       "exTitle": "Khám phá thị trường",
-      "exSub": "Lọc theo miền, tỉnh thành và thời gian để đọc biểu đồ, địa điểm, đối tác và cơ cấu.",
+      "exSub": "Khám phá dữ liệu kết nối theo khu vực, thời gian và nhóm địa điểm trên mạng lưới AWING.",
       "filterRegion": "Miền",
       "filterProvince": "Tỉnh thành",
       "filterTime": "Thời gian",
@@ -404,7 +404,20 @@
         "summaryAvgAccountDef": "Reach trung bình mỗi ngày trong kỳ và phạm vi đang xem.",
         "summaryScope": "Phạm vi: {scope}",
         "categoryCardAria": "Lọc đối tác theo nhóm {category}"
-      }
+      },
+      "exScopeLine": "Mạng lưới {scope}",
+      "exTrendA": "Xu hướng",
+      "exTrendB": "tiếp cận.",
+      "exTrendUnit": "Lượt tiếp cận / tháng",
+      "lockTrendCardKicker": "Dữ liệu chuyên sâu",
+      "lockTrendCardTitle": "Khám phá xu hướng dài hạn",
+      "lockTrendCardSub": "Mở rộng góc nhìn qua các kỳ dữ liệu.",
+      "lockTrendCardCta": "Khám phá thêm",
+      "exCatViewPartners": "Xem đối tác theo nhóm",
+      "exCatCtaTitle": "Thương hiệu của bạn nên xuất hiện ở đâu?",
+      "exCatCtaSub": "Cùng AWING so sánh các nhóm địa điểm theo mục tiêu chiến dịch.",
+      "exCatCtaButton": "Nhận tư vấn theo nhóm",
+      "exCtaSub": "Cùng AWING tìm hiểu các khu vực và điểm chạm phù hợp với mục tiêu của thương hiệu bạn."
     }
   },
   "login": {

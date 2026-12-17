@@ -308,7 +308,7 @@
       "ctaLead": "Bicara dengan ahli",
       "footnote": "Angka diagregasi harian dari titik akses AWING; tamu melihat angka bulat dan pangsa relatif.",
       "exTitle": "Jelajahi pasar",
-      "exSub": "Saring menurut wilayah, provinsi, dan waktu untuk membaca grafik, lokasi, mitra, dan struktur.",
+      "exSub": "Jelajahi data koneksi menurut wilayah, waktu, dan kelompok lokasi di jaringan AWING.",
       "filterRegion": "Wilayah",
       "filterProvince": "Provinsi",
       "filterTime": "Waktu",
@@ -404,7 +404,20 @@
         "summaryAvgAccountDef": "Rata-rata jangkauan harian untuk periode dan cakupan yang ditampilkan.",
         "summaryScope": "Cakupan: {scope}",
         "categoryCardAria": "Saring mitra menurut grup {category}"
-      }
+      },
+      "exScopeLine": "Jaringan {scope}",
+      "exTrendA": "Tren",
+      "exTrendB": "jangkauan.",
+      "exTrendUnit": "Jangkauan / bulan",
+      "lockTrendCardKicker": "Data mendalam",
+      "lockTrendCardTitle": "Jelajahi tren jangka panjang",
+      "lockTrendCardSub": "Perluas pandangan Anda lintas periode data.",
+      "lockTrendCardCta": "Jelajahi lebih lanjut",
+      "exCatViewPartners": "Lihat mitra menurut kelompok",
+      "exCatCtaTitle": "Di mana brand Anda sebaiknya tampil?",
+      "exCatCtaSub": "Bandingkan kelompok lokasi bersama AWING sesuai tujuan kampanye Anda.",
+      "exCatCtaButton": "Dapatkan saran kelompok",
+      "exCtaSub": "Bersama AWING temukan wilayah dan titik kontak yang sesuai tujuan brand Anda."
     }
   },
   "login": {

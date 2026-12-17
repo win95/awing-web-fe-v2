@@ -303,7 +303,7 @@ export function SlideIndicator({
           className={cn(
             "pointer-events-none absolute top-0 left-0",
             variant === "pill"
-              ? "rounded-full bg-[var(--v2-ink)]"
+              ? "rounded-full bg-[var(--accent)]"
               : "bg-[var(--accent)]"
           )}
           style={{
@@ -407,7 +407,7 @@ export function TrendBars({
 
   return (
     <div
-      className="mt-4 flex h-52 items-end gap-1 border-b border-[var(--v2-border)] md:gap-1.5"
+      className="mt-4 flex h-64 items-end justify-between gap-1 border-b border-[var(--v2-border)] px-2 md:gap-1.5"
       role="group"
       aria-label={ariaLabel}
     >
@@ -439,7 +439,7 @@ export function TrendBars({
           />
         );
         const columnClass = cn(
-          "flex h-full min-w-0 flex-1 items-end rounded-t px-px",
+          "flex h-full min-w-0 max-w-[110px] flex-1 items-end rounded-t px-px",
           (bar.href || bar.blurred) &&
             "cursor-pointer hover:bg-[var(--v2-region-card)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]",
           bar.selected && "bg-[var(--v2-region-card)]"

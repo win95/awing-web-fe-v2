@@ -308,7 +308,7 @@
       "ctaLead": "Talk to an expert",
       "footnote": "Figures aggregated daily from AWING access points; guests see rounded numbers and relative shares.",
       "exTitle": "Explore the market",
-      "exSub": "Filter by region, province and time to read charts, places, partners and structure.",
+      "exSub": "Explore connection data by area, time and venue group across the AWING network.",
       "filterRegion": "Region",
       "filterProvince": "Province",
       "filterTime": "Time",
@@ -404,7 +404,20 @@
         "summaryAvgAccountDef": "Average daily reach for the period and scope shown.",
         "summaryScope": "Scope: {scope}",
         "categoryCardAria": "Filter partners by group {category}"
-      }
+      },
+      "exScopeLine": "{scope} network",
+      "exTrendA": "Reach",
+      "exTrendB": "trend.",
+      "exTrendUnit": "Reach / month",
+      "lockTrendCardKicker": "In-depth data",
+      "lockTrendCardTitle": "Explore long-term trends",
+      "lockTrendCardSub": "Broaden your view across data periods.",
+      "lockTrendCardCta": "Explore more",
+      "exCatViewPartners": "View partners by group",
+      "exCatCtaTitle": "Where should your brand appear?",
+      "exCatCtaSub": "Compare venue groups with AWING against your campaign goals.",
+      "exCatCtaButton": "Get group advice",
+      "exCtaSub": "Work with AWING to find the areas and touchpoints that fit your brand goals."
     }
   },
   "login": {

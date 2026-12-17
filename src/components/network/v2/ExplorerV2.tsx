@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { Section } from "@/components/ui/Section";
 import { LeadCtaButton } from "@/components/lead/v2/LeadDialogV2";
 import { CopyLinkButton, DataPopover, PartnerPanel } from "./interactions";
-import { Segments, V2Empty, V2Pill, V2Tabs } from "./parts";
+import { V2Empty, V2Pill, V2Tabs } from "./parts";
 import { BackgroundVideo } from "./BackgroundVideo";
 import { categoryImage, NETWORK_V2_ASSETS } from "@/lib/network/assets";
 import { AnimatedNumber, Crossfade, FlipList, MotionScope, Reveal, SlideIndicator, TrendBars } from "./motion";
@@ -39,7 +39,7 @@ import {
   type RegionCode,
 } from "@/lib/network/shared";
 import { cn } from "@/lib/utils";
-import { ArrowUpRight, Check, ChevronDown, Info, Lock, Pin } from "lucide-react";
+import { ArrowUpRight, Bookmark, Check, ChevronDown, Info, Lock, MapPin, Pin, Share2 } from "lucide-react";
 import { getAuthState } from "@/lib/auth/session";
 
 // Explorer v2 follows Figma frame 161:45766 (Khám phá v2): hero, toolbar,
@@ -98,7 +98,6 @@ export async function NetworkExplorerV2({
     : region
       ? regionLabel(region)
       : t("common.nationwide");
-  const asOfDate = snapshot?.asOf.date ?? provincesTop?.asOf.date ?? partnersTop?.as_of ?? null;
   const empty = <V2Empty title={t("common.emptyTitle")} description={t("common.emptyDesc")} />;
 
   const knownCategories = new Set<string>([
@@ -168,10 +167,6 @@ export async function NetworkExplorerV2({
     matrixCategories.reduce((sum, cat) => sum + cat.byMien[code], 0);
   const matrixShare = (cat: (typeof matrixCategories)[number], code: RegionCode) =>
     matrixColTotal(code) > 0 ? (cat.byMien[code] / matrixColTotal(code)) * 100 : 0;
-  const matrixMax = Math.max(
-    0,
-    ...matrixCategories.flatMap((cat) => REGION_CODES.map((code) => matrixShare(cat, code)))
-  );
 
   const partners = partnersTop?.partners ?? [];
   const partnerMax = Math.max(0, ...partners.map((p) => p.views));
@@ -192,9 +187,6 @@ export async function NetworkExplorerV2({
       : null;
   const canDrillPinned = drillMonth != null && monthOptions.includes(drillMonth);
 
-  const heading = (text: string) => (
-    <h2 className="m-0 text-[28px] leading-tight font-medium tracking-tight md:text-[36px]">{text}</h2>
-  );
   const heading2 = (a: string, b: string) => (
     <h2 className="m-0 text-[32px] leading-tight font-medium tracking-tight md:text-[44px]">
       {a} <span className="text-[var(--accent)]">{b}</span>
@@ -214,9 +206,8 @@ export async function NetworkExplorerV2({
         />
         <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/55 via-55% to-black/20" />
         <div className="aw-container relative flex min-h-[300px] flex-col justify-center py-14 md:min-h-[380px]">
-          <p className="m-0 text-sm font-bold text-white"><Crossfade changeKey={scopeLabel}>{scopeLabel}</Crossfade></p>
-          <h1 className="mt-3 mb-0 max-w-3xl text-[40px] leading-[1.12] font-medium tracking-tight text-white md:text-[56px]">
-            {t("v2.exHeroA")} <span className="text-[var(--accent)]">{t("v2.exHeroB")}</span>
+          <h1 className="m-0 max-w-3xl text-[40px] leading-[1.12] font-medium tracking-tight text-white md:text-[56px]">
+            {t("v2.exHeroA")}<br />{t("v2.exHeroB")}
           </h1>
           <p className="mt-4 mb-0 max-w-2xl text-base text-white/85">{t("v2.exSub")}</p>
         </div>
@@ -225,7 +216,6 @@ export async function NetworkExplorerV2({
       {/* Sticky filter bar: region -> province -> time (User flow 02) */}
       <div className="sticky top-14 z-30 border-b border-[var(--v2-border)] bg-[var(--surface)]/95 backdrop-blur xl:top-[72px]">
         <div className="aw-container flex flex-wrap items-center gap-x-5 gap-y-2 py-3">
-          <span className="text-sm font-bold">{t("v2.filterRegion")}</span>
           <SlideIndicator className="order-3 flex w-full min-w-0 gap-2 overflow-x-auto pb-1 sm:order-none sm:w-auto sm:flex-1">
             <V2Pill href={href({ region: null, province: null })} active={!region && !selectedProvince}>
               {t("common.nationwide")}
@@ -236,11 +226,40 @@ export async function NetworkExplorerV2({
               </V2Pill>
             ))}
           </SlideIndicator>
-          {asOfDate && (
-            <span className="hidden text-sm text-[var(--v2-muted)] sm:inline">
-              {t("common.updated", { date: formatBeDate(asOfDate, locale) })}
-            </span>
-          )}
+          <details className="relative order-4 sm:order-none">
+            <summary className="flex h-11 cursor-pointer list-none items-center gap-2 rounded-full border border-[var(--v2-control-border)] px-4 text-sm font-medium whitespace-nowrap [&::-webkit-details-marker]:hidden">
+              <MapPin className="h-4 w-4 text-[var(--v2-muted)]" aria-hidden="true" />
+              {selectedProvince ? provinceLabel(selectedProvince.province_name, locale) : t("v2.allProvinces")}
+              <ChevronDown className="h-4 w-4" aria-hidden="true" />
+            </summary>
+            <div className="absolute right-0 z-40 mt-2 max-h-80 w-64 overflow-y-auto rounded-[16px] border border-[var(--v2-border)] bg-[var(--surface)] p-2 shadow-xl">
+              <a href={href({ province: null })} className="block rounded-lg px-3 py-2.5 text-sm text-[var(--v2-ink)] no-underline hover:bg-[var(--v2-region-card)]">{t("v2.allProvinces")}</a>
+              {provinces.map((prov) => (
+                <a key={prov.province_code} href={href({ province: prov.province_code, region: null })} className={cn("block rounded-lg px-3 py-2.5 text-sm no-underline hover:bg-[var(--v2-region-card)]", prov.province_code === provinceCode ? "font-bold text-[var(--accent)]" : "text-[var(--v2-ink)]")}>{provinceLabel(prov.province_name, locale)}</a>
+              ))}
+            </div>
+          </details>
+          <details className="relative order-5 sm:order-none">
+            <summary className="flex h-11 cursor-pointer list-none items-center gap-2 rounded-full border border-[var(--v2-control-border)] px-4 text-sm font-medium whitespace-nowrap [&::-webkit-details-marker]:hidden">
+              {monthLabel(selectedMonth)}<ChevronDown className="h-4 w-4" aria-hidden="true" />
+            </summary>
+            <div className="absolute right-0 z-40 mt-2 w-72 rounded-[16px] border border-[var(--v2-border)] bg-[var(--surface)] p-2 shadow-xl">
+              {monthOptions.map((ym) => {
+                const locked = !isAccount && ym !== currentMonth;
+                return locked ? (
+                  <span key={ym} aria-disabled="true" className="flex items-center justify-between rounded-lg px-3 py-2.5 text-sm text-[var(--v2-muted)] opacity-60">{monthLabel(ym)}<Lock className="h-4 w-4" aria-hidden="true" /></span>
+                ) : (
+                  <a key={ym} href={href({ month: ym, period: null })} className={cn("block rounded-lg px-3 py-2.5 text-sm no-underline hover:bg-[var(--v2-region-card)]", ym === selectedMonth ? "font-bold text-[var(--accent)]" : "text-[var(--v2-ink)]")}>{monthLabel(ym)}</a>
+                );
+              })}
+              {!isAccount && (
+                <div className="mt-2 border-t border-[var(--v2-border)] px-3 pt-3 pb-1">
+                  <p className="m-0 text-sm font-bold">{t("v2.lockMonthTitle")}</p>
+                  <LeadCtaButton source="network-v2-lock-month" label={t("v2.lockLeadCta")} variant="text" className="mt-1" />
+                </div>
+              )}
+            </div>
+          </details>
           {categoryParam && (
             <span className="order-4 flex w-full flex-wrap items-center gap-x-4 gap-y-1">
               <span className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--accent)] px-4 text-sm font-bold text-white">
@@ -267,9 +286,16 @@ export async function NetworkExplorerV2({
 
         {/* Reach over time */}
         <Reveal className="mt-12"><div id="trend" className="scroll-mt-40">
-          <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="flex items-center justify-between gap-4 border-b border-[var(--v2-border)] pb-4">
+            <p className="m-0 text-lg font-medium"><Crossfade changeKey={scopeLabel}>{t("v2.exScopeLine", { scope: scopeLabel })}</Crossfade></p>
+            <span className="flex gap-2" aria-hidden="true">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--v2-border)]"><Share2 className="h-4 w-4" /></span>
+              <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--v2-border)]"><Bookmark className="h-4 w-4" /></span>
+            </span>
+          </div>
+          <div className="mt-10 flex flex-wrap items-end justify-between gap-4">
             <div>
-              {heading(t("v2.exTrend"))}
+              {heading2(t("v2.exTrendA"), t("v2.exTrendB"))}
               {timeseries && (
                 <p className="mt-2 mb-0 text-sm text-[var(--v2-muted)]">
                   {t("explorer.reachSub", {
@@ -280,59 +306,12 @@ export async function NetworkExplorerV2({
                 </p>
               )}
             </div>
-            <div className="flex flex-wrap gap-2">
-              <details className="relative">
-                <summary className="flex h-11 cursor-pointer list-none items-center gap-2 rounded-full border border-[var(--v2-control-border)] px-4 text-sm font-bold [&::-webkit-details-marker]:hidden">
-                  {monthLabel(selectedMonth)}<ChevronDown className="h-4 w-4" aria-hidden="true" />
-                </summary>
-                <div className="absolute right-0 z-40 mt-2 w-72 rounded-[16px] border border-[var(--v2-border)] bg-[var(--surface)] p-2 shadow-xl">
-                  {monthOptions.map((ym) => {
-                    const locked = !isAccount && ym !== currentMonth;
-                    return locked ? (
-                      <span key={ym} aria-disabled="true" className="flex items-center justify-between rounded-lg px-3 py-2.5 text-sm text-[var(--v2-muted)] opacity-60">
-                        {monthLabel(ym)}<Lock className="h-4 w-4" aria-hidden="true" />
-                      </span>
-                    ) : (
-                      <a key={ym} href={href({ month: ym, period: null })} className={cn("block rounded-lg px-3 py-2.5 text-sm no-underline hover:bg-[var(--v2-region-card)]", ym === selectedMonth ? "font-bold text-[var(--accent)]" : "text-[var(--v2-ink)]")}>{monthLabel(ym)}</a>
-                    );
-                  })}
-                  {!isAccount && (
-                    <div className="mt-2 border-t border-[var(--v2-border)] px-3 pt-3 pb-1">
-                      <p className="m-0 text-sm font-bold">{t("v2.lockMonthTitle")}</p>
-                      <LeadCtaButton source="network-v2-lock-month" label={t("v2.lockLeadCta")} variant="text" className="mt-1" />
-                    </div>
-                  )}
-                </div>
-              </details>
-              <details className="relative">
-                <summary className="flex h-11 cursor-pointer list-none items-center gap-2 rounded-full border border-[var(--v2-control-border)] px-4 text-sm font-bold [&::-webkit-details-marker]:hidden">
-                  {t(`explorer.${granularity}`)}<ChevronDown className="h-4 w-4" aria-hidden="true" />
-                </summary>
-                <div className="absolute right-0 z-40 mt-2 w-72 rounded-[16px] border border-[var(--v2-border)] bg-[var(--surface)] p-2 shadow-xl">
-                  {(["month", "week", "day"] as Granularity[]).map((g) => {
-                    const locked = !isAccount && g !== "month";
-                    return locked ? (
-                      <span key={g} aria-disabled="true" className="flex items-center justify-between rounded-lg px-3 py-2.5 text-sm text-[var(--v2-muted)] opacity-60">
-                        {t(`explorer.${g}`)}<Lock className="h-4 w-4" aria-hidden="true" />
-                      </span>
-                    ) : (
-                      <a key={g} href={href({ g, period: null })} className={cn("block rounded-lg px-3 py-2.5 text-sm no-underline hover:bg-[var(--v2-region-card)]", g === granularity ? "font-bold text-[var(--accent)]" : "text-[var(--v2-ink)]")}>{t(`explorer.${g}`)}</a>
-                    );
-                  })}
-                  {!isAccount && (
-                    <div className="mt-2 border-t border-[var(--v2-border)] px-3 pt-3 pb-1">
-                      <p className="m-0 text-sm font-bold">{t("v2.lockGranularityTitle")}</p>
-                      <LeadCtaButton source="network-v2-lock-granularity" label={t("v2.lockLeadCta")} variant="text" className="mt-1" />
-                    </div>
-                  )}
-                </div>
-              </details>
-            </div>
           </div>
 
           {snapshot ? (
             <>
-              <div className="mt-8 grid grid-cols-2 border-t border-[var(--v2-border)] md:grid-cols-3">
+              <div className="mt-8 rounded-[24px] bg-[#f7f7f7] p-5 md:p-8">
+              <div className="grid grid-cols-2 md:grid-cols-3">
                 <DataPopover
                   title={t("v2.exTotalReach")}
                   closeLabel={t("v2.click.close")}
@@ -344,7 +323,7 @@ export async function NetworkExplorerV2({
                         {`${t("v2.exTotalReach")} · ${scopeLabel}`}
                         <Info className="h-4 w-4 shrink-0" aria-hidden="true" />
                       </span>
-                      <span className="aw-num mt-2 block text-[28px] leading-none font-medium break-words md:text-[36px]">
+                      <span className="aw-num mt-2 block text-[28px] leading-none font-medium break-words text-[var(--accent)] md:text-[44px]">
                         <AnimatedNumber value={snapshot.views} locale={locale} duration={600} />
                       </span>
                     </>
@@ -497,12 +476,30 @@ export async function NetworkExplorerV2({
               ) : (
                 <p className="mt-4 mb-0 text-sm text-[var(--v2-muted)]">{t("v2.click.trendPinHint")}</p>
               )}
+              <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--v2-border)] pt-6">
+                <div>
+                  <p className="m-0 font-bold">{t("v2.exTrend")}</p>
+                  <p className="mt-1 mb-0 text-sm text-[var(--v2-muted)]">{t("v2.exTrendUnit")}</p>
+                </div>
+                <div className="flex rounded-full bg-white p-1" role="group" aria-label={t("v2.exTrend")}>
+                  {(["day", "week", "month"] as Granularity[]).map((g) => {
+                    const locked = !isAccount && g !== "month";
+                    const active = granularity === g;
+                    return locked ? (
+                      <span key={g} aria-disabled="true" className="inline-flex h-9 items-center gap-1 rounded-full px-4 text-sm text-[var(--v2-muted)] opacity-50">{t(`explorer.${g}`)}<Lock className="h-3.5 w-3.5" aria-hidden="true" /></span>
+                    ) : (
+                      <a key={g} href={href({ g, period: null })} aria-current={active ? "true" : undefined} className={cn("inline-flex h-9 items-center rounded-full px-4 text-sm no-underline", active ? "bg-[var(--accent)] font-bold text-white" : "text-[var(--v2-ink)] hover:bg-[var(--v2-region-card)]")}>{t(`explorer.${g}`)}</a>
+                    );
+                  })}
+                </div>
+              </div>
+              <div className="relative">
               <TrendBars
                 ariaLabel={t("v2.exReach")}
                 max={chartMax}
                 bars={[
                   ...(!isAccount
-                    ? [42, 58, 47, 66, 54, 72].map((h, i) => ({
+                    ? [62].map((h, i) => ({
                         period: `blur-${i}`,
                         label: "",
                         title: "",
@@ -515,7 +512,7 @@ export async function NetworkExplorerV2({
                         }),
                       }))
                     : []),
-                  ...points.map((point) => {
+                  ...(isAccount ? points : points.slice(-2)).map((point) => {
                     const drill =
                       isAccount &&
                       granularity === "month" &&
@@ -539,6 +536,15 @@ export async function NetworkExplorerV2({
                   }),
                 ]}
               />
+              {!isAccount && (
+                <div className="absolute top-1/2 left-[6%] w-72 max-w-[80%] -translate-y-1/2 rounded-[16px] bg-white p-5 text-center shadow-xl">
+                  <p className="m-0 flex items-center justify-center gap-1.5 text-sm font-bold text-[var(--accent)]"><Lock className="h-4 w-4" aria-hidden="true" />{t("v2.lockTrendCardKicker")}</p>
+                  <p className="mt-2 mb-0 font-bold">{t("v2.lockTrendCardTitle")}</p>
+                  <p className="mt-1 mb-0 text-sm text-[var(--v2-muted)]">{t("v2.lockTrendCardSub")}</p>
+                  <LeadCtaButton source="network-v2-lock-trend" label={t("v2.lockTrendCardCta")} className="mt-4 w-full justify-center" />
+                </div>
+              )}
+              </div>
               <div className="aw-num mt-2 flex justify-between text-xs text-[var(--v2-muted)]">
                 <span>{chartPoints[0] ? periodLabel(chartPoints[0].period) : ""}</span>
                 <span>{chartPoints.length > 2 ? periodLabel(chartPoints[Math.floor(chartPoints.length / 2)].period) : ""}</span>
@@ -556,6 +562,7 @@ export async function NetworkExplorerV2({
                     : t("explorer.weekendBelow", { pct: formatPct(Math.abs(lift), locale, 0) })}
                 </p>
               )}
+              </div>
             </>
           ) : (
             <div className="mt-6">{empty}</div>
@@ -573,7 +580,7 @@ export async function NetworkExplorerV2({
           )}
           {scopedCategories.length > 0 ? (
             <>
-              <FlipList className="mt-7 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+              <FlipList className="mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {scopedCategories.slice(0, 6).map((cat, index) => {
                   const selected = categoryParam === cat.category;
                   const image = categoryImage(cat.category);
@@ -585,31 +592,20 @@ export async function NetworkExplorerV2({
                       aria-current={selected ? "true" : undefined}
                       aria-label={t("v2.click.categoryCardAria", { category: cat.category })}
                       className={cn(
-                        "relative isolate flex min-h-[168px] flex-col justify-between overflow-hidden rounded-[24px] p-5 no-underline transition-[colors,box-shadow] duration-500 hover:shadow-[inset_0_0_0_2px_var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]",
-                        image
-                          ? "bg-[var(--v2-ink)] text-white"
-                          : index === 0
-                            ? "bg-[var(--accent)] text-white"
-                            : "bg-[var(--v2-region-card)] text-[var(--v2-ink)]",
-                        selected && (image ? "shadow-[inset_0_0_0_3px_#fff]" : "shadow-[inset_0_0_0_3px_var(--v2-ink)]")
+                        "relative isolate flex flex-col overflow-hidden rounded-[24px] border border-[var(--v2-border)] bg-white text-[var(--v2-ink)] no-underline transition-[colors,box-shadow] duration-500 hover:shadow-[inset_0_0_0_2px_var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]",
+                        selected && "shadow-[inset_0_0_0_3px_var(--accent)]"
                       )}
                     >
                       {image && (
                         <>
                           {/* eslint-disable-next-line @next/next/no-img-element -- decorative category photo */}
-                          <img src={image} alt="" aria-hidden="true" loading="lazy" decoding="async" className="absolute inset-0 -z-10 h-full w-full object-cover" />
-                          <span
-                            aria-hidden="true"
-                            className={cn(
-                              "absolute inset-0 -z-10 bg-gradient-to-t",
-                              index === 0
-                                ? "from-[var(--accent)]/90 via-[var(--accent)]/55 to-[var(--accent)]/30"
-                                : "from-black/80 via-black/45 to-black/25"
-                            )}
-                          />
+                          <span className="relative block h-36 shrink-0 overflow-hidden bg-[var(--v2-ink)]">
+                            <img src={image} alt="" aria-hidden="true" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+                            <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+                          </span>
                         </>
                       )}
-                      <p className="m-0 flex items-start justify-between gap-2 text-sm leading-5 font-bold">
+                      <p className={cn("m-0 flex items-start justify-between gap-2 text-lg leading-6 font-medium", image ? "absolute top-24 right-5 left-5 text-white" : "px-5 pt-5")}>
                         {cat.category}
                         {selected && (
                           <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--v2-ink)] text-white">
@@ -617,25 +613,38 @@ export async function NetworkExplorerV2({
                           </span>
                         )}
                       </p>
-                      <div>
-                        <p className="aw-num m-0 text-[36px] leading-none font-medium">
+                      <div className="flex flex-1 flex-col px-5 py-5">
+                        <p className="aw-num m-0 text-[36px] leading-none font-medium text-[var(--accent)]">
                           {classifiedScoped > 0 ? (
                             <AnimatedNumber value={(cat.scoped / classifiedScoped) * 100} format="pct0" locale={locale} delay={index * 35} />
                           ) : (
                             "—"
                           )}
                         </p>
-                        <p className={cn("mt-1 mb-0 text-sm", index === 0 || image ? "text-white/85" : "text-[var(--v2-muted)]")}>
-                          {t("v2.exShareOfPlaces")}
+                        <p className="mt-1 mb-0 text-sm text-[var(--v2-muted)]">{t("v2.exShareOfPlaces")}</p>
+                        <span aria-hidden="true" className="mt-3 block h-1 overflow-hidden rounded-full bg-[var(--v2-border)]">
+                          <span className="block h-full rounded-full bg-[var(--accent)] transition-[width] duration-500" style={{ width: `${classifiedScoped > 0 ? Math.min(100, (cat.scoped / classifiedScoped) * 100) : 0}%` }} />
+                        </span>
+                        <p className="aw-num mt-4 mb-0 text-sm">
+                          <span className="block text-[var(--v2-muted)]">{t("common.places")}</span>
+                          <span className="text-lg font-bold"><AnimatedNumber value={cat.scoped} locale={locale} delay={index * 35} /></span>
                         </p>
-                        <p className={cn("aw-num mt-3 mb-0 text-sm font-bold", index === 0 || image ? "text-white" : "")}>
-                          {t("common.places")} · <AnimatedNumber value={cat.scoped} locale={locale} delay={index * 35} />
-                        </p>
+                        <span className="mt-4 flex items-center justify-between rounded-full border border-[var(--v2-border)] px-4 py-2.5 text-sm font-medium text-[var(--accent)]">
+                          {t("v2.exCatViewPartners")}
+                          {!isAccount && <Lock className="h-4 w-4" aria-hidden="true" />}
+                        </span>
                       </div>
                     </Link>
                   );
                 })}
               </FlipList>
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-[24px] bg-[var(--v2-region-card)] px-6 py-6 md:px-8">
+                <div>
+                  <p className="m-0 text-xl font-medium">{t("v2.exCatCtaTitle")}</p>
+                  <p className="mt-1 mb-0 text-sm text-[var(--v2-muted)]">{t("v2.exCatCtaSub")}</p>
+                </div>
+                <LeadCtaButton source="network-v2-category" label={t("v2.exCatCtaButton")} />
+              </div>
               <p className="mt-3 mb-0 text-sm text-[var(--v2-muted)]">
                 {t("explorer.categoryNote", {
                   total: formatInt(classifiedScoped, locale),
@@ -662,14 +671,14 @@ export async function NetworkExplorerV2({
             </p>
             {partners.length > 0 ? (
               visiblePartners.length > 0 ? (
-                <FlipList as="ol" className="mt-6 list-none p-0">
-                  {visiblePartners.map((partner) => {
+                <FlipList as="ol" className="mt-6 grid list-none grid-cols-2 gap-3 p-0 md:grid-cols-3 xl:grid-cols-5">
+                  {visiblePartners.slice(0, 10).map((partner) => {
                     const logo = partnerLogos.get(normalizeBrandName(partner.workspace_name));
                     return (
                       <li
                         key={partner.workspace_id}
                         data-flip-key={partner.workspace_id}
-                        className="border-b border-[var(--v2-border)]"
+                        className="min-w-0 rounded-[20px] bg-[#f7f7f7] p-5"
                       >
                         <PartnerPanel
                           name={partner.workspace_name}
@@ -716,33 +725,23 @@ export async function NetworkExplorerV2({
                               ? [{ label: t("v2.click.workspaceClass"), value: partner.workspace_class }]
                               : []),
                           ]}
-                          triggerClassName="flex min-h-16 w-full items-center gap-4 py-3 text-left transition-colors hover:bg-[var(--v2-region-card)]"
+                          triggerClassName="flex h-full w-full flex-col items-stretch gap-1 text-left"
                           trigger={
                             <>
-                              <span className="aw-num w-7 shrink-0 text-sm text-[var(--v2-muted)]">
-                                {String(partner.rank).padStart(2, "0")}
-                              </span>
+                              <span className="aw-num text-sm text-[var(--v2-muted)]">{String(partner.rank).padStart(2, "0")}</span>
                               {logo && (
                                 // eslint-disable-next-line @next/next/no-img-element -- Strapi media logo, host from env
-                                <img
-                                  src={logo}
-                                  alt=""
-                                  className="h-8 w-16 shrink-0 object-contain object-left"
-                                  loading="lazy"
-                                />
+                                <img src={logo} alt="" className="mt-2 h-8 w-24 object-contain object-left" loading="lazy" />
                               )}
-                              <span className="min-w-0 flex-1">
-                                <span className="block truncate font-medium">{partner.workspace_name}</span>
-                                <span className="block truncate text-sm text-[var(--v2-muted)]">
-                                  {partner.business_category ?? "—"} ·{" "}
-                                  <AnimatedNumber value={partner.places} locale={locale} /> {t("common.places")}
-                                </span>
-                              </span>
-                              <span className="aw-num hidden text-sm font-bold sm:inline">
+                              <span className="mt-3 block truncate font-medium">{partner.workspace_name}</span>
+                              <span className="block truncate text-sm text-[var(--v2-muted)]">{partner.business_category ?? "—"}</span>
+                              <span className="aw-num mt-4 block text-[26px] leading-none font-medium text-[var(--accent)]">
                                 <AnimatedNumber value={partner.views} locale={locale} />
                               </span>
-                              <Segments value={partner.views} max={partnerMax} />
-                              <ArrowUpRight className="h-4 w-4 shrink-0 text-[var(--accent)]" aria-hidden="true" />
+                              <span className="mt-1 block text-sm text-[var(--v2-muted)]">{t("common.reach")} · <AnimatedNumber value={partner.places} locale={locale} /> {t("common.places")}</span>
+                              <span aria-hidden="true" className="mt-3 block h-1 overflow-hidden rounded-full bg-[var(--v2-border)]">
+                                <span className="block h-full rounded-full bg-[var(--accent)] transition-[width] duration-500" style={{ width: `${partnerMax > 0 ? Math.min(100, (partner.views / partnerMax) * 100) : 0}%` }} />
+                              </span>
                             </>
                           }
                         />
@@ -775,7 +774,7 @@ export async function NetworkExplorerV2({
             )}
             <p className="mt-1 mb-0 text-sm font-bold text-[var(--accent)]">{t("v2.click.matrixHint")}</p>
             {matrixCategories.length > 0 ? (
-              <div className="mt-6 overflow-x-auto">
+              <div className="mt-6 overflow-x-auto rounded-[24px] bg-[#f7f7f7] p-5 md:p-8">
                 <table className="w-full min-w-[440px] border-separate border-spacing-1 text-sm">
                   <thead>
                     <tr className="text-left text-[var(--v2-muted)]">
@@ -839,12 +838,12 @@ export async function NetworkExplorerV2({
                                   })}
                                   title={`${cat.category} · ${regionLabel(code)}: ${formatInt(cat.byMien[code], locale)} ${t("common.places")} (${formatPct(share, locale)})`}
                                   className={cn(
-                                    "aw-num flex min-h-11 flex-col items-end justify-center rounded-md px-2 py-1.5 font-bold no-underline transition-[colors,box-shadow] duration-[450ms] hover:shadow-[inset_0_0_0_2px_var(--v2-ink)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent)]",
+                                    "aw-num flex min-h-11 flex-col items-center justify-center rounded-lg px-2 py-2 font-medium no-underline transition-[colors,box-shadow] duration-[450ms] hover:shadow-[inset_0_0_0_2px_var(--v2-ink)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent)]",
                                     cellSelected && "shadow-[inset_0_0_0_3px_var(--v2-ink)]"
                                   )}
                                   style={{
-                                    backgroundColor: seqColorV2(share, matrixMax),
-                                    color: seqTextColorV2(share, matrixMax),
+                                    backgroundColor: seqColorV2(share, 40),
+                                    color: seqTextColorV2(share, 40),
                                   }}
                                 >
                                   <AnimatedNumber value={share} format="pct0" locale={locale} duration={450} />
@@ -881,8 +880,11 @@ export async function NetworkExplorerV2({
                     </tr>
                   </tbody>
                 </table>
-                <p className="mt-2 mb-0 flex items-center justify-between text-sm text-[var(--v2-muted)]">
+                <p className="mt-3 mb-0 flex items-center gap-2 text-sm text-[var(--v2-muted)]">
                   <span>{t("v2.exShareLow")}</span>
+                  {[0.15, 0.35, 0.55, 0.75, 1].map((f) => (
+                    <span key={f} aria-hidden="true" className="h-2.5 w-6 rounded-sm" style={{ backgroundColor: seqColorV2(f * 40, 40) }} />
+                  ))}
                   <span>{t("v2.exShareHigh")}</span>
                 </p>
               </div>
@@ -893,18 +895,16 @@ export async function NetworkExplorerV2({
         </div></Reveal>
 
         {/* Explore CTA Band (Figma) */}
-        <Reveal className="mt-16"><div className="relative isolate flex flex-col gap-5 overflow-hidden rounded-[24px] bg-[var(--v2-region-card)] px-6 py-10 md:flex-row md:items-center md:justify-between md:px-10">
-          <BackgroundVideo
-            src={NETWORK_V2_ASSETS.video.explorerBackground.src}
-            poster={NETWORK_V2_ASSETS.video.explorerBackground.poster}
-          />
-          <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-white/95 via-white/85 via-50% to-white/45" />
-          <div className="relative">
-            <h2 className="m-0 text-[28px] leading-tight font-medium tracking-tight text-[var(--v2-ink)] md:text-[36px]">{t("v2.exCtaTitle")}</h2>
-            <p className="mt-2 mb-0 text-sm text-[var(--v2-muted)]">{t("v2.exLeadSub")}</p>
-          </div>
-          <div className="relative">
-            <LeadCtaButton source={leadSource("network-v2-explorer", { scope: scopeLabel, region: region ?? undefined, province: provinceCode ?? undefined, category: categoryParam })} label={t("v2.ctaLead")} />
+        <Reveal className="mt-16"><div className="relative isolate overflow-hidden rounded-[24px] bg-[var(--accent)] px-6 py-12 text-white md:px-12">
+          {/* eslint-disable-next-line @next/next/no-img-element -- decorative A pattern asset */}
+          <img src="/assets/brand/a-pattern.svg" alt="" aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 h-full w-64 object-cover opacity-25" />
+          <div className="relative md:ml-64">
+            <p className="m-0 text-xl font-extrabold tracking-wide">AWING</p>
+            <h2 className="mt-3 mb-0 max-w-2xl text-[32px] leading-tight font-medium tracking-tight md:text-[44px]">{t("v2.exCtaTitle")}</h2>
+            <p className="mt-3 mb-0 max-w-xl text-base text-white/85">{t("v2.exCtaSub")}</p>
+            <div className="mt-6">
+              <LeadCtaButton source={leadSource("network-v2-explorer", { scope: scopeLabel, region: region ?? undefined, province: provinceCode ?? undefined, category: categoryParam })} label={t("v2.ctaLead")} variant="light" />
+            </div>
           </div>
         </div></Reveal>
       </Section>

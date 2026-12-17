@@ -67,7 +67,7 @@ export function V2Pill({
       className={cn(
         "aw-v2-pill relative inline-flex h-11 shrink-0 items-center justify-center rounded-full border px-5 text-sm whitespace-nowrap no-underline transition-colors duration-300",
         active
-          ? "border-[var(--v2-ink)] bg-[var(--v2-ink)] font-bold text-white"
+          ? "border-[var(--accent)] bg-[var(--accent)] font-bold text-white"
           : "border-[var(--v2-control-border)] bg-[var(--surface)] text-[var(--v2-ink)] hover:border-[var(--v2-ink)]"
       )}
     >

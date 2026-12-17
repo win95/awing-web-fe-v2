@@ -720,7 +720,7 @@ export async function NetworkOverviewV2({
           <>
             <FlipList as="ol" className="mt-10 grid list-none gap-x-14 p-0 md:grid-cols-2">
               {provinces.slice(0, 10).map((province) => (
-                <li key={province.province_code} data-flip-key={province.province_code} className="flex items-center gap-1 border-b border-[var(--v2-border)]">
+                <li key={province.province_code} data-flip-key={province.province_code} className="flex min-w-0 items-center gap-1 border-b border-[var(--v2-border)]">
                   <Link
                     href={`${href({ province: province.province_code })}#infrastructure`}
                     className="flex min-h-16 min-w-0 flex-1 items-center gap-4 py-3 text-[var(--v2-ink)] no-underline hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:gap-5"

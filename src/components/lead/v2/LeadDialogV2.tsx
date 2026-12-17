@@ -53,7 +53,7 @@ export function LeadCtaButton({
 }: {
   source?: string;
   label: string;
-  variant?: "solid" | "text";
+  variant?: "solid" | "text" | "light";
   className?: string;
 }) {
   const { openLeadForm } = useLeadDialogV2();
@@ -65,7 +65,9 @@ export function LeadCtaButton({
         "inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 text-sm font-bold whitespace-nowrap",
         variant === "solid"
           ? "rounded-full bg-[var(--accent)] px-6 text-white transition-colors hover:bg-[var(--accent-hover)]"
-          : "text-[var(--accent)] hover:underline",
+          : variant === "light"
+            ? "rounded-full bg-white px-6 text-[var(--v2-ink)] transition-colors hover:bg-white/90"
+            : "text-[var(--accent)] hover:underline",
         className
       )}
     >
