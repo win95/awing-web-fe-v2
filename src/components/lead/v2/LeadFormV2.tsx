@@ -1,23 +1,20 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowLeft, CheckCircle2 } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
-import { OtpInput } from "@/components/ui/OtpInput";
 
-// Website 2.0 flow 03 "Tư vấn nhanh": info + consent -> validate -> OTP email
-// -> success, continue exploring. Lead is not an account; OTP grants nothing,
-// so no tier unlock and no data locking here.
-type Step = "details" | "otp" | "success";
+// "Tư vấn nhanh": info + consent -> submit -> success (không cổng OTP,
+// tran 2026-12-17). Lead is not an account; no tier unlock here.
+type Step = "details" | "success";
 type FieldErrors = Partial<Record<string, string>>;
 
 const INDUSTRIES = ["retail", "fmcg", "fnb", "finance", "telecom", "agency", "other"] as const;
 const REGIONS = ["nationwide", "north", "central", "south"] as const;
-const RESEND_COOLDOWN_SECONDS = 45;
 
 interface ApiErrorBody {
   error?: { code?: string; message?: string; details?: Record<string, unknown> };
@@ -63,18 +60,7 @@ export function LeadFormV2({
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [leadId, setLeadId] = useState<number | null>(null);
-  const [code, setCode] = useState("");
-  const [otpError, setOtpError] = useState<string | null>(null);
-  const [wrongCount, setWrongCount] = useState(0);
-  const [cooldown, setCooldown] = useState(0);
   const formRef = useRef<HTMLFormElement>(null);
-
-  useEffect(() => {
-    if (cooldown <= 0) return;
-    const timer = setInterval(() => setCooldown((s) => Math.max(0, s - 1)), 1000);
-    return () => clearInterval(timer);
-  }, [cooldown]);
 
   const set = (key: keyof typeof fields) => (value: string) =>
     setFields((prev) => ({ ...prev, [key]: value }));
@@ -137,64 +123,9 @@ export function LeadFormV2({
         setFormError(data.error?.message ?? t("errors.generic"));
         return;
       }
-      setLeadId(data.leadId);
-      setCode("");
-      setWrongCount(0);
-      setOtpError(null);
-      setCooldown(RESEND_COOLDOWN_SECONDS);
-      setStep("otp");
-    } catch {
-      setFormError(t("errors.generic"));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const submitOtp = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (leadId === null) return;
-    if (!/^\d{6}$/.test(code)) {
-      setOtpError(t("errors.otp"));
-      return;
-    }
-    setBusy(true);
-    setOtpError(null);
-    try {
-      const { ok, data } = await postJson(`/api/leads/${leadId}/verify`, { code });
-      if (!ok) {
-        const attemptsLeft = data.error?.details?.attemptsLeft;
-        setWrongCount((count) => count + 1);
-        setOtpError(
-          typeof attemptsLeft === "number"
-            ? t("errors.otpWrong", { attempts: attemptsLeft })
-            : (data.error?.message ?? t("errors.generic"))
-        );
-        return;
-      }
       setStep("success");
     } catch {
-      setOtpError(t("errors.generic"));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const resend = async () => {
-    if (leadId === null || cooldown > 0) return;
-    setBusy(true);
-    setOtpError(null);
-    try {
-      const { ok, data } = await postJson(`/api/leads/${leadId}/resend`);
-      if (!ok) {
-        const retryAfter = data.error?.details?.retryAfter;
-        if (typeof retryAfter === "number") setCooldown(retryAfter);
-        setOtpError(data.error?.message ?? t("errors.generic"));
-        return;
-      }
-      setWrongCount(0);
-      setCooldown(RESEND_COOLDOWN_SECONDS);
-    } catch {
-      setOtpError(t("errors.generic"));
+      setFormError(t("errors.generic"));
     } finally {
       setBusy(false);
     }
@@ -224,47 +155,6 @@ export function LeadFormV2({
           {t("v2.continue")}
         </Button>
       </div>
-    );
-  }
-
-  if (step === "otp") {
-    return (
-      <form onSubmit={submitOtp} noValidate className="text-left">
-        {header}
-        <h4 className="aw-h4 mt-5 mb-0">{t("v2.otpTitle")}</h4>
-        <p className="mt-2 mb-0 text-sm text-[var(--ink-muted)]">
-          {t("otpDescription", { email: fields.email.trim() })}
-        </p>
-        {wrongCount >= 3 && (
-          <Alert tone="error" className="mt-4">
-            {t("errors.otpLocked")}
-          </Alert>
-        )}
-        <div className="mt-5">
-          <OtpInput value={code} onChange={setCode} error={otpError ?? undefined} disabled={busy} />
-        </div>
-        <Button type="submit" className="mt-5 w-full rounded-full" disabled={busy}>
-          {busy ? t("verifying") : t("verify")}
-        </Button>
-        <div className="mt-4 flex flex-wrap justify-between gap-2 text-sm font-bold">
-          <button
-            type="button"
-            onClick={() => setStep("details")}
-            className="inline-flex items-center gap-1 text-[var(--ink-muted)] hover:underline"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            {t("v2.back")}
-          </button>
-          <button
-            type="button"
-            onClick={resend}
-            disabled={busy || cooldown > 0}
-            className="text-[var(--link)] disabled:cursor-not-allowed disabled:text-[var(--ink-muted)]"
-          >
-            {cooldown > 0 ? t("resendIn", { seconds: cooldown }) : t("resend")}
-          </button>
-        </div>
-      </form>
     );
   }
 

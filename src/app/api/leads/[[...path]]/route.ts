@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-// BFF proxy for the lead unlock flow; only create/verify/resend pass through.
+// BFF proxy for lead submit; only create passes through (no OTP gate).
 const BACKEND_URL = (process.env.BACKEND_URL ?? "https://api.awifi.vn").replace(/\/+$/, "");
 
 export const dynamic = "force-dynamic";
@@ -18,12 +18,10 @@ export async function POST(
 ) {
   const { path = [] } = await params;
   const isCreate = path.length === 0;
-  const isOtpAction =
-    path.length === 2 && /^\d+$/.test(path[0]) && (path[1] === "verify" || path[1] === "resend");
-  if (!isCreate && !isOtpAction) {
+  if (!isCreate) {
     return errorResponse(404, "NOT_FOUND", "Lead resource is not available.");
   }
-  const target = `${BACKEND_URL}/api/leads${isCreate ? "" : `/${path.join("/")}`}`;
+  const target = `${BACKEND_URL}/api/leads`;
   const headers: Record<string, string> = {
     accept: "application/json",
     "content-type": "application/json",
