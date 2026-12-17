@@ -247,7 +247,8 @@
       "downloadTitle": "Tải dữ liệu của kỳ này",
       "downloadSub": "CSV gồm bảng tỉnh thành và top đối tác đang hiển thị.",
       "downloadProvinces": "CSV tỉnh thành",
-      "downloadPartners": "CSV đối tác"
+      "downloadPartners": "CSV đối tác",
+      "perDaySuffix": "/ngày"
     },
     "methodology": {
       "title": "Phương pháp luận",

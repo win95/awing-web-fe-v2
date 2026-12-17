@@ -247,7 +247,8 @@
       "downloadTitle": "Download this period's data",
       "downloadSub": "CSV of the province table and top partners shown above.",
       "downloadProvinces": "Provinces CSV",
-      "downloadPartners": "Partners CSV"
+      "downloadPartners": "Partners CSV",
+      "perDaySuffix": "/day"
     },
     "methodology": {
       "title": "Methodology",

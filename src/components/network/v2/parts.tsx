@@ -6,6 +6,7 @@ import { formatCompact, provinceLabel, REGION_MIEN, type ProvinceRow, type Regio
 import { PROVINCE_CELLS } from "@/lib/network/province-cells";
 import { ArrowUpRight, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { AnimatedSegments, SlideIndicator } from "./motion";
 
 // Website 2.0 visual language: light, red accent word in headings, black pills.
 export function V2Tabs({
@@ -21,20 +22,22 @@ export function V2Tabs({
 }) {
   const tab = (isActive: boolean) =>
     cn(
-      "inline-flex h-14 items-center border-b-2 px-1 text-[15px] whitespace-nowrap no-underline",
+      "aw-v2-tab inline-flex h-14 items-center border-b-2 px-1 text-[15px] whitespace-nowrap no-underline transition-colors duration-300",
       isActive
         ? "border-[var(--accent)] font-bold text-[var(--accent)]"
         : "border-transparent text-[var(--v2-muted)] hover:text-[var(--v2-ink)]"
     );
   return (
     <nav aria-label="Network" className="border-b border-[var(--v2-border)] bg-[var(--surface)]">
-      <div className="aw-container flex gap-8 overflow-x-auto">
-        <Link href={`/${locale}/network`} className={tab(active === "overview")}>
-          {overviewLabel}
-        </Link>
-        <Link href={`/${locale}/network/explorer`} className={tab(active === "explorer")}>
-          {explorerLabel}
-        </Link>
+      <div className="aw-container">
+        <SlideIndicator variant="tab" className="flex gap-8 overflow-x-auto">
+          <Link href={`/${locale}/network`} aria-current={active === "overview" ? "true" : undefined} className={tab(active === "overview")}>
+            {overviewLabel}
+          </Link>
+          <Link href={`/${locale}/network/explorer`} aria-current={active === "explorer" ? "true" : undefined} className={tab(active === "explorer")}>
+            {explorerLabel}
+          </Link>
+        </SlideIndicator>
       </div>
     </nav>
   );
@@ -62,7 +65,7 @@ export function V2Pill({
       href={href}
       aria-current={active ? "true" : undefined}
       className={cn(
-        "inline-flex h-11 shrink-0 items-center justify-center rounded-full border px-5 text-sm whitespace-nowrap no-underline transition-colors",
+        "aw-v2-pill relative inline-flex h-11 shrink-0 items-center justify-center rounded-full border px-5 text-sm whitespace-nowrap no-underline transition-colors duration-300",
         active
           ? "border-[var(--v2-ink)] bg-[var(--v2-ink)] font-bold text-white"
           : "border-[var(--v2-control-border)] bg-[var(--surface)] text-[var(--v2-ink)] hover:border-[var(--v2-ink)]"
@@ -111,6 +114,9 @@ export function DotMap({
 }) {
   const max = Math.max(0, ...provinces.map((p) => p.views));
   const byCode = new Map(provinces.map((p) => [p.province_code, p]));
+  const rankByCode = new Map(
+    [...provinces].sort((a, b) => b.views - a.views).map((p, i) => [p.province_code, i])
+  );
   return (
     <svg viewBox="118 -6 590 502" role="img" aria-label={ariaLabel} className={className}>
       <g aria-hidden="true">
@@ -129,12 +135,16 @@ export function DotMap({
             href={hrefFor(cell.code)}
             aria-label={province?.province_name ?? cell.code}
             style={{ opacity: dimmed ? 0.15 : 1 }}
-            className="transition-opacity hover:opacity-70"
+            className="aw-v2-map-link hover:opacity-70"
           >
             <path
               d={cell.d}
+              className="aw-v2-cell"
+              style={{ "--cell-delay": `${Math.min(rankByCode.get(cell.code) ?? 20, 20) * 22}ms` } as React.CSSProperties}
               transform={`translate(${cell.x} ${cell.y}) scale(${cell.sx} ${cell.sy})`}
               fill={selected ? "var(--accent)" : mapColor(views, max)}
+              stroke={selected ? "var(--v2-ink)" : "none"}
+              strokeWidth={selected ? 1.4 : 0}
             />
             {province && (
               <title>
@@ -199,17 +209,7 @@ export function ProvincePicker({
   );
 }
 
-// Segmented reach indicator (Figma Top 10: dashed segments).
+// Segmented reach indicator (Figma Top 10: dashed segments), animated fill.
 export function Segments({ value, max }: { value: number; max: number }) {
-  const filled = max > 0 ? Math.max(1, Math.round((value / max) * 5)) : 0;
-  return (
-    <span aria-hidden="true" className="flex shrink-0 gap-1">
-      {[0, 1, 2, 3, 4].map((i) => (
-        <span
-          key={i}
-          className={cn("h-[5px] w-4 rounded-full", i < filled ? "bg-[var(--accent)]" : "bg-[var(--v2-border)]")}
-        />
-      ))}
-    </span>
-  );
+  return <AnimatedSegments value={value} max={max} />;
 }

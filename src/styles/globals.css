@@ -115,3 +115,44 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* Network V2 data motion (Overview + Explorer): synced filter transitions. */
+@keyframes aw-v2-crossfade {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.aw-v2-crossfade {
+  display: inline-block;
+  animation: aw-v2-crossfade 420ms cubic-bezier(0, 0, 0.2, 1) both;
+}
+@keyframes aw-v2-cell-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.aw-v2-cell {
+  transition: fill 500ms cubic-bezier(0.2, 0, 0, 1), opacity 500ms cubic-bezier(0.2, 0, 0, 1);
+  animation: aw-v2-cell-in 500ms cubic-bezier(0, 0, 0.2, 1) both;
+  animation-delay: var(--cell-delay, 0ms);
+}
+.aw-v2-map-link {
+  transition: opacity 500ms cubic-bezier(0.2, 0, 0, 1);
+}
+/* Sliding pill/tab indicator takes over the active background once JS runs. */
+[data-slide-ready="true"] > a[aria-current],
+[data-slide-ready="true"] a[aria-current] {
+  position: relative;
+  z-index: 1;
+}
+[data-slide-ready="true"] a[aria-current].aw-v2-pill {
+  background-color: transparent;
+  border-color: transparent;
+}
+[data-slide-ready="true"] a[aria-current].aw-v2-tab {
+  border-bottom-color: transparent;
+}
+/* Old data dims while a filter navigation is in flight, then interpolates. */
+[data-motion-pending="true"] > section,
+[data-motion-pending="true"] > div {
+  opacity: 0.55;
+  transition: opacity 240ms cubic-bezier(0.2, 0, 0, 1);
+}

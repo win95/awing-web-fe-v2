@@ -1,0 +1,509 @@
+"use client";
+
+import React, {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import type { Locale } from "@/lib/i18n/config";
+import {
+  formatCompact,
+  formatInt,
+  formatPct,
+  formatSignedPct,
+} from "@/lib/network/shared";
+import { useReducedMotion } from "@/lib/useReducedMotion";
+import { cn } from "@/lib/utils";
+
+// Shared data-motion layer for Network V2 (Overview + Explorer): one synced
+// 400-600ms beat per filter/deep-link change, no animation library. Server
+// HTML always carries the final value; client effects interpolate from the
+// previous value (0 on first entry) and land exactly on the final value.
+export const MOTION_MS = 560;
+const EASE = "cubic-bezier(0.2, 0, 0, 1)"; // --ease-standard
+const useIsoLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
+function easeOut(t: number): number {
+  // Approximation of --ease-standard cubic-bezier(0.2, 0, 0, 1).
+  return 1 - Math.pow(1 - t, 3);
+}
+
+export type NumberFormat = "compact" | "int" | "pct0" | "pct1" | "signedPct";
+
+function formatValue(value: number, format: NumberFormat, locale: Locale): string {
+  switch (format) {
+    case "compact":
+      return formatCompact(value, locale);
+    case "pct0":
+      return formatPct(value, locale, 0);
+    case "pct1":
+      return formatPct(value, locale, 1);
+    case "signedPct":
+      return formatSignedPct(value, locale);
+    default:
+      return formatInt(value, locale);
+  }
+}
+
+/** Number that interpolates previous -> value; entry counts up from 0. */
+export function AnimatedNumber({
+  value,
+  format = "int",
+  locale,
+  suffix = "",
+  duration = MOTION_MS,
+  delay = 0,
+  className,
+}: {
+  value: number;
+  format?: NumberFormat;
+  locale: Locale;
+  suffix?: string;
+  duration?: number;
+  delay?: number;
+  className?: string;
+}) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const prevRef = useRef<number | null>(null);
+  const reduced = useReducedMotion();
+
+  useIsoLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const from = prevRef.current ?? 0;
+    prevRef.current = value;
+    if (reduced || from === value) {
+      el.textContent = formatValue(value, format, locale) + suffix;
+      return;
+    }
+    let raf = 0;
+    let start: number | null = null;
+    el.textContent = formatValue(from, format, locale) + suffix;
+    const tick = (now: number) => {
+      if (start == null) start = now + delay;
+      const t = Math.min(1, Math.max(0, (now - start) / duration));
+      const current = from + (value - from) * easeOut(t);
+      el.textContent =
+        formatValue(t === 1 ? value : current, format, locale) + suffix;
+      if (t < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [value, format, locale, suffix, duration, delay, reduced]);
+
+  return (
+    <span ref={ref} className={className}>
+      {formatValue(value, format, locale) + suffix}
+    </span>
+  );
+}
+
+/** Fade/slide a block in once when it first enters the viewport. */
+export function Reveal({
+  children,
+  className,
+  delay = 0,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  delay?: number;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const reduced = useReducedMotion();
+  const [state, setState] = useState<"idle" | "hidden" | "shown">("idle");
+
+  useIsoLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || reduced) return;
+    const rect = el.getBoundingClientRect();
+    if (rect.top < window.innerHeight * 0.92) {
+      setState("shown");
+      return;
+    }
+    setState("hidden");
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setState("shown");
+          io.disconnect();
+        }
+      },
+      { threshold: 0.08 }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [reduced]);
+
+  return (
+    <div
+      ref={ref}
+      className={className}
+      style={
+        state === "idle" || reduced
+          ? undefined
+          : {
+              opacity: state === "shown" ? 1 : 0,
+              transform: state === "shown" ? "none" : "translateY(12px)",
+              transition: `opacity 420ms ${EASE} ${delay}ms, transform 420ms ${EASE} ${delay}ms`,
+            }
+      }
+    >
+      {children}
+    </div>
+  );
+}
+
+/**
+ * FLIP wrapper: direct children carrying data-flip-key glide from their old
+ * position to the new one when order/membership changes; new children
+ * fade+scale in. Entry staggers children in reading order.
+ */
+export function FlipList({
+  children,
+  className,
+  as: Tag = "div",
+}: {
+  children: React.ReactNode;
+  className?: string;
+  as?: "div" | "ol" | "ul";
+}) {
+  const ref = useRef<HTMLElement | null>(null);
+  const prevRef = useRef<Map<string, { x: number; y: number }> | null>(null);
+  const reduced = useReducedMotion();
+
+  useIsoLayoutEffect(() => {
+    const root = ref.current;
+    if (!root) return;
+    const items = Array.from(
+      root.querySelectorAll<HTMLElement>("[data-flip-key]")
+    );
+    const rootRect = root.getBoundingClientRect();
+    const next = new Map<string, { x: number; y: number }>();
+    for (const item of items) {
+      const r = item.getBoundingClientRect();
+      next.set(item.dataset.flipKey ?? "", {
+        x: r.left - rootRect.left,
+        y: r.top - rootRect.top,
+      });
+    }
+    const prev = prevRef.current;
+    prevRef.current = next;
+    if (reduced) return;
+    items.forEach((item, index) => {
+      const key = item.dataset.flipKey ?? "";
+      const before = prev?.get(key);
+      const after = next.get(key);
+      if (!after) return;
+      if (prev == null) {
+        item.animate(
+          [
+            { opacity: 0, transform: "translateY(10px)" },
+            { opacity: 1, transform: "none" },
+          ],
+          {
+            duration: 420,
+            delay: Math.min(index, 10) * 35,
+            easing: EASE,
+            fill: "backwards",
+          }
+        );
+      } else if (before) {
+        const dx = before.x - after.x;
+        const dy = before.y - after.y;
+        if (dx !== 0 || dy !== 0) {
+          item.animate(
+            [
+              { transform: `translate(${dx}px, ${dy}px)` },
+              { transform: "none" },
+            ],
+            { duration: 500, easing: EASE }
+          );
+        }
+      } else {
+        item.animate(
+          [
+            { opacity: 0, transform: "scale(0.96)" },
+            { opacity: 1, transform: "none" },
+          ],
+          { duration: 400, easing: EASE }
+        );
+      }
+    });
+  });
+
+  return React.createElement(Tag, { ref, className }, children);
+}
+
+/**
+ * Sliding active indicator behind pill/tab links. Children are server links;
+ * the active one carries aria-current. Without JS the server-rendered active
+ * background remains; with JS the indicator takes over and slides.
+ */
+export function SlideIndicator({
+  children,
+  className,
+  variant = "pill",
+}: {
+  children: React.ReactNode;
+  className?: string;
+  variant?: "pill" | "tab";
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [box, setBox] = useState<{
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+  } | null>(null);
+  const reduced = useReducedMotion();
+
+  useIsoLayoutEffect(() => {
+    const root = ref.current;
+    if (!root) return;
+    const measure = () => {
+      const active = root.querySelector<HTMLElement>("[aria-current]");
+      if (!active) {
+        setBox((prev) => (prev == null ? prev : null));
+        return;
+      }
+      const next = {
+        x: active.offsetLeft,
+        y: active.offsetTop,
+        w: active.offsetWidth,
+        h: active.offsetHeight,
+      };
+      setBox((prev) =>
+        prev &&
+        prev.x === next.x &&
+        prev.y === next.y &&
+        prev.w === next.w &&
+        prev.h === next.h
+          ? prev
+          : next
+      );
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(root);
+    return () => ro.disconnect();
+  });
+
+  return (
+    <div
+      ref={ref}
+      data-slide-ready={box ? "true" : undefined}
+      className={cn("relative", className)}
+    >
+      {box && (
+        <span
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none absolute top-0 left-0",
+            variant === "pill"
+              ? "rounded-full bg-[var(--v2-ink)]"
+              : "bg-[var(--accent)]"
+          )}
+          style={{
+            width: box.w,
+            height: variant === "pill" ? box.h : 2,
+            transform: `translate(${box.x}px, ${
+              variant === "pill" ? box.y : box.y + box.h - 2
+            }px)`,
+            transition: reduced
+              ? "none"
+              : `transform 260ms ${EASE}, width 260ms ${EASE}`,
+          }}
+        />
+      )}
+      {children}
+    </div>
+  );
+}
+
+/** Segmented reach indicator; segments fill in sequence on entry/change. */
+export function AnimatedSegments({
+  value,
+  max,
+}: {
+  value: number;
+  max: number;
+}) {
+  const filled = max > 0 ? Math.max(1, Math.round((value / max) * 5)) : 0;
+  const [shown, setShown] = useState<number | null>(null);
+  const reduced = useReducedMotion();
+
+  useIsoLayoutEffect(() => {
+    if (reduced) {
+      setShown(filled);
+      return;
+    }
+    if (shown == null) {
+      setShown(0);
+      const raf = requestAnimationFrame(() =>
+        requestAnimationFrame(() => setShown(filled))
+      );
+      return () => cancelAnimationFrame(raf);
+    }
+    setShown(filled);
+  }, [filled, reduced]);
+
+  const current = shown ?? filled;
+  return (
+    <span aria-hidden="true" className="flex shrink-0 gap-1">
+      {[0, 1, 2, 3, 4].map((i) => (
+        <span
+          key={i}
+          className={cn(
+            "h-[5px] w-4 rounded-full transition-colors duration-500",
+            i < current ? "bg-[var(--accent)]" : "bg-[var(--v2-border)]"
+          )}
+          style={{ transitionDelay: `${i * 45}ms` }}
+        />
+      ))}
+    </span>
+  );
+}
+
+export interface TrendBar {
+  period: string;
+  label: string;
+  title: string;
+  value: number;
+  blurred?: boolean;
+}
+
+/** Explorer trend columns: grow on entry, morph height on filter change. */
+export function TrendBars({
+  bars,
+  max,
+  ariaLabel,
+}: {
+  bars: TrendBar[];
+  max: number;
+  ariaLabel: string;
+}) {
+  const [grown, setGrown] = useState(false);
+  const reduced = useReducedMotion();
+
+  useIsoLayoutEffect(() => {
+    if (reduced) {
+      setGrown(true);
+      return;
+    }
+    const raf = requestAnimationFrame(() =>
+      requestAnimationFrame(() => setGrown(true))
+    );
+    return () => cancelAnimationFrame(raf);
+  }, [reduced]);
+
+  return (
+    <div
+      className="mt-4 flex h-52 items-end gap-1 border-b border-[var(--v2-border)] md:gap-1.5"
+      role="img"
+      aria-label={ariaLabel}
+    >
+      {bars.map((bar, index) => {
+        const pct =
+          bar.value > 0 && max > 0
+            ? Math.max(2, (bar.value / max) * 100)
+            : bar.blurred
+              ? bar.value
+              : 0;
+        return (
+          <div
+            key={`${bar.period}-${index}`}
+            title={bar.title}
+            className="flex h-full min-w-0 flex-1 items-end"
+          >
+            <div
+              className={cn(
+                "w-full rounded-t",
+                bar.blurred
+                  ? "bg-[var(--accent)] opacity-25 blur-[3px]"
+                  : bar.value > 0
+                    ? "bg-[var(--accent)]"
+                    : "bg-[var(--border-strong)]"
+              )}
+              style={{
+                height: grown
+                  ? pct > 0
+                    ? `${pct}%`
+                    : "3px"
+                  : "0%",
+                transition: reduced
+                  ? "none"
+                  : `height 550ms ${EASE} ${Math.min(index, 14) * 25}ms`,
+              }}
+            />
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Crossfade wrapper: remounts with a fade when `changeKey` changes. */
+export function Crossfade({
+  changeKey,
+  children,
+  className,
+}: {
+  changeKey: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <span key={changeKey} className={cn("aw-v2-crossfade", className)}>
+      {children}
+    </span>
+  );
+}
+
+/**
+ * Pending dim while a filter navigation is in flight: clicking an in-page
+ * network filter link dims data blocks until the URL settles, so the old
+ * data stays visible (no white flash) and then interpolates to the new.
+ */
+export function MotionScope({ children }: { children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const [pendingFor, setPendingFor] = useState<string | null>(null);
+  const reduced = useReducedMotion();
+  const urlKey = `${pathname}?${searchParams.toString()}`;
+  const pending = pendingFor != null && pendingFor === urlKey;
+
+  useEffect(() => {
+    const root = ref.current;
+    if (!root || reduced) return;
+    const onClick = (event: MouseEvent) => {
+      const anchor = (event.target as HTMLElement).closest?.("a[href]");
+      if (!anchor) return;
+      const href = anchor.getAttribute("href") ?? "";
+      if (!href.includes("/network")) return;
+      const url = new URL(href, window.location.href);
+      if (
+        url.pathname === window.location.pathname &&
+        url.search !== window.location.search
+      ) {
+        setPendingFor(urlKey);
+        window.setTimeout(() => setPendingFor(null), 4000);
+      }
+    };
+    root.addEventListener("click", onClick);
+    return () => root.removeEventListener("click", onClick);
+  }, [reduced, urlKey]);
+
+  return (
+    <div
+      ref={ref}
+      data-motion-pending={pending ? "true" : undefined}
+      className="contents"
+    >
+      {children}
+    </div>
+  );
+}

@@ -247,7 +247,8 @@
       "downloadTitle": "Unduh data periode ini",
       "downloadSub": "CSV tabel provinsi dan mitra teratas yang ditampilkan di atas.",
       "downloadProvinces": "CSV provinsi",
-      "downloadPartners": "CSV mitra"
+      "downloadPartners": "CSV mitra",
+      "perDaySuffix": "/hari"
     },
     "methodology": {
       "title": "Metodologi",
