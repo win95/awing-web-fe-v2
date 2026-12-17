@@ -12,6 +12,7 @@ import { getPartnersTop, getProvincesTop, getSnapshot } from "@/lib/network/serv
 import { getAuthState } from "@/lib/auth/session";
 import { getPartnerLogos, networkV2HeroImages, normalizeBrandName } from "@/lib/network/strapi";
 import { BRAND_ASSETS } from "@/lib/brand-assets";
+import { NETWORK_V2_ASSETS, REGION_ART } from "@/lib/network/assets";
 import {
   aggregateRegions,
   formatBeDate,
@@ -268,7 +269,14 @@ export async function NetworkOverviewV2({
               </div>
             </Link>
             <div className="relative hidden min-h-[380px] overflow-hidden rounded-[24px] bg-[var(--v2-region-art)] lg:block">
-              {heroImages.regions ? (
+              {region ? (
+                <div key={region} className="aw-v2-crossfade absolute inset-0">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- decorative region art */}
+                  <img src={NETWORK_V2_ASSETS.regionCardBg} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                  {/* eslint-disable-next-line @next/next/no-img-element -- decorative region art */}
+                  <img src={REGION_ART[region]} alt="" className="absolute inset-x-0 bottom-0 mx-auto h-[92%] w-auto max-w-full object-contain" />
+                </div>
+              ) : heroImages.regions ? (
                 // eslint-disable-next-line @next/next/no-img-element -- config-supplied hero photo
                 <img key={region ?? "all"} src={heroImages.regions} alt="" className="aw-v2-crossfade absolute inset-0 h-full w-full object-cover" />
               ) : (
@@ -281,6 +289,22 @@ export async function NetworkOverviewV2({
                 ariaLabel={t("common.mapAria")}
                 className="absolute inset-0 mx-auto h-full w-auto max-w-full p-6"
               />
+              )}
+            </div>
+            {/* Mobile / tablet: the desktop panel is hidden, show globe (nationwide) or region art */}
+            <div className="relative min-h-[320px] overflow-hidden rounded-[24px] bg-[var(--v2-region-art)] lg:hidden">
+              {region ? (
+                <div key={region} className="aw-v2-crossfade absolute inset-0">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- decorative region art */}
+                  <img src={NETWORK_V2_ASSETS.regionCardBg} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                  {/* eslint-disable-next-line @next/next/no-img-element -- decorative region art */}
+                  <img src={REGION_ART[region]} alt="" className="absolute inset-x-0 bottom-0 mx-auto h-[92%] w-auto max-w-full object-contain" />
+                </div>
+              ) : (
+                <picture>
+                  <source media="(min-width: 640px)" srcSet={NETWORK_V2_ASSETS.globe.desktop} />
+                  <img src={NETWORK_V2_ASSETS.globe.mobile} alt="" aria-hidden="true" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full bg-white object-contain" />
+                </picture>
               )}
             </div>
           </div></Reveal>

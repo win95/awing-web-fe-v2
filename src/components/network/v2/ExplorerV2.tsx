@@ -5,6 +5,8 @@ import { Section } from "@/components/ui/Section";
 import { LeadCtaButton } from "@/components/lead/v2/LeadDialogV2";
 import { CopyLinkButton, DataPopover, PartnerPanel } from "./interactions";
 import { Segments, V2Empty, V2Pill, V2Tabs } from "./parts";
+import { BackgroundVideo } from "./BackgroundVideo";
+import { categoryImage, NETWORK_V2_ASSETS } from "@/lib/network/assets";
 import { AnimatedNumber, Crossfade, FlipList, MotionScope, Reveal, SlideIndicator, TrendBars } from "./motion";
 import type { Locale } from "@/lib/i18n/config";
 import {
@@ -205,13 +207,20 @@ export async function NetworkExplorerV2({
       <MotionScope>
 
       {/* Explore Hero (Figma 161:45769, 380px) */}
-      <Section className="flex min-h-[300px] flex-col justify-center py-14 md:min-h-[380px]">
-        <p className="m-0 text-sm font-bold text-[var(--accent)]"><Crossfade changeKey={scopeLabel}>{scopeLabel}</Crossfade></p>
-        <h1 className="mt-3 mb-0 max-w-3xl text-[40px] leading-[1.12] font-medium tracking-tight text-[var(--v2-ink)] md:text-[56px]">
-          {t("v2.exHeroA")} <span className="text-[var(--accent)]">{t("v2.exHeroB")}</span>
-        </h1>
-        <p className="mt-4 mb-0 max-w-2xl text-base text-[var(--v2-muted)]">{t("v2.exSub")}</p>
-      </Section>
+      <section className="relative isolate overflow-hidden bg-[#0b0d14] text-white">
+        <BackgroundVideo
+          src={NETWORK_V2_ASSETS.video.heroExplore.src}
+          poster={NETWORK_V2_ASSETS.video.heroExplore.poster}
+        />
+        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/55 via-55% to-black/20" />
+        <div className="aw-container relative flex min-h-[300px] flex-col justify-center py-14 md:min-h-[380px]">
+          <p className="m-0 text-sm font-bold text-white"><Crossfade changeKey={scopeLabel}>{scopeLabel}</Crossfade></p>
+          <h1 className="mt-3 mb-0 max-w-3xl text-[40px] leading-[1.12] font-medium tracking-tight text-white md:text-[56px]">
+            {t("v2.exHeroA")} <span className="text-[var(--accent)]">{t("v2.exHeroB")}</span>
+          </h1>
+          <p className="mt-4 mb-0 max-w-2xl text-base text-white/85">{t("v2.exSub")}</p>
+        </div>
+      </section>
 
       {/* Sticky filter bar: region -> province -> time (User flow 02) */}
       <div className="sticky top-14 z-30 border-b border-[var(--v2-border)] bg-[var(--surface)]/95 backdrop-blur xl:top-[72px]">
@@ -567,6 +576,7 @@ export async function NetworkExplorerV2({
               <FlipList className="mt-7 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
                 {scopedCategories.slice(0, 6).map((cat, index) => {
                   const selected = categoryParam === cat.category;
+                  const image = categoryImage(cat.category);
                   return (
                     <Link
                       key={cat.category}
@@ -575,11 +585,30 @@ export async function NetworkExplorerV2({
                       aria-current={selected ? "true" : undefined}
                       aria-label={t("v2.click.categoryCardAria", { category: cat.category })}
                       className={cn(
-                        "flex min-h-[168px] flex-col justify-between rounded-[24px] p-5 no-underline transition-[colors,box-shadow] duration-500 hover:shadow-[inset_0_0_0_2px_var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]",
-                        index === 0 ? "bg-[var(--accent)] text-white" : "bg-[var(--v2-region-card)] text-[var(--v2-ink)]",
-                        selected && "shadow-[inset_0_0_0_3px_var(--v2-ink)]"
+                        "relative isolate flex min-h-[168px] flex-col justify-between overflow-hidden rounded-[24px] p-5 no-underline transition-[colors,box-shadow] duration-500 hover:shadow-[inset_0_0_0_2px_var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]",
+                        image
+                          ? "bg-[var(--v2-ink)] text-white"
+                          : index === 0
+                            ? "bg-[var(--accent)] text-white"
+                            : "bg-[var(--v2-region-card)] text-[var(--v2-ink)]",
+                        selected && (image ? "shadow-[inset_0_0_0_3px_#fff]" : "shadow-[inset_0_0_0_3px_var(--v2-ink)]")
                       )}
                     >
+                      {image && (
+                        <>
+                          {/* eslint-disable-next-line @next/next/no-img-element -- decorative category photo */}
+                          <img src={image} alt="" aria-hidden="true" loading="lazy" decoding="async" className="absolute inset-0 -z-10 h-full w-full object-cover" />
+                          <span
+                            aria-hidden="true"
+                            className={cn(
+                              "absolute inset-0 -z-10 bg-gradient-to-t",
+                              index === 0
+                                ? "from-[var(--accent)]/90 via-[var(--accent)]/55 to-[var(--accent)]/30"
+                                : "from-black/80 via-black/45 to-black/25"
+                            )}
+                          />
+                        </>
+                      )}
                       <p className="m-0 flex items-start justify-between gap-2 text-sm leading-5 font-bold">
                         {cat.category}
                         {selected && (
@@ -596,10 +625,10 @@ export async function NetworkExplorerV2({
                             "—"
                           )}
                         </p>
-                        <p className={cn("mt-1 mb-0 text-sm", index === 0 ? "text-white/85" : "text-[var(--v2-muted)]")}>
+                        <p className={cn("mt-1 mb-0 text-sm", index === 0 || image ? "text-white/85" : "text-[var(--v2-muted)]")}>
                           {t("v2.exShareOfPlaces")}
                         </p>
-                        <p className={cn("aw-num mt-3 mb-0 text-sm font-bold", index === 0 ? "text-white" : "")}>
+                        <p className={cn("aw-num mt-3 mb-0 text-sm font-bold", index === 0 || image ? "text-white" : "")}>
                           {t("common.places")} · <AnimatedNumber value={cat.scoped} locale={locale} delay={index * 35} />
                         </p>
                       </div>
@@ -864,12 +893,19 @@ export async function NetworkExplorerV2({
         </div></Reveal>
 
         {/* Explore CTA Band (Figma) */}
-        <Reveal className="mt-16"><div className="flex flex-col gap-5 rounded-[24px] bg-[var(--v2-region-card)] px-6 py-10 md:flex-row md:items-center md:justify-between md:px-10">
-          <div>
+        <Reveal className="mt-16"><div className="relative isolate flex flex-col gap-5 overflow-hidden rounded-[24px] bg-[var(--v2-region-card)] px-6 py-10 md:flex-row md:items-center md:justify-between md:px-10">
+          <BackgroundVideo
+            src={NETWORK_V2_ASSETS.video.explorerBackground.src}
+            poster={NETWORK_V2_ASSETS.video.explorerBackground.poster}
+          />
+          <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-white/95 via-white/85 via-50% to-white/45" />
+          <div className="relative">
             <h2 className="m-0 text-[28px] leading-tight font-medium tracking-tight text-[var(--v2-ink)] md:text-[36px]">{t("v2.exCtaTitle")}</h2>
             <p className="mt-2 mb-0 text-sm text-[var(--v2-muted)]">{t("v2.exLeadSub")}</p>
           </div>
-          <LeadCtaButton source={leadSource("network-v2-explorer", { scope: scopeLabel, region: region ?? undefined, province: provinceCode ?? undefined, category: categoryParam })} label={t("v2.ctaLead")} />
+          <div className="relative">
+            <LeadCtaButton source={leadSource("network-v2-explorer", { scope: scopeLabel, region: region ?? undefined, province: provinceCode ?? undefined, category: categoryParam })} label={t("v2.ctaLead")} />
+          </div>
         </div></Reveal>
       </Section>
       </MotionScope>

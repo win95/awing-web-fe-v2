@@ -70,6 +70,16 @@ export const BRAND_ASSETS = {
       subtitle: "Consumer & Market Insights",
     },
   },
+  logo: {
+    aMark: "/assets/brand/logo-a-mark.png",
+    dark: "/assets/brand/logo-dark.png",
+    light: "/assets/brand/logo-light.png",
+  },
+  footer: {
+    mark: "/assets/brand/footer-mark.svg",
+    logoWhite: "/assets/brand/logo-white-awing.svg",
+  },
+  bannerPattern: "/assets/brand/a-pattern.svg",
   pattern: {
     triangle: "/assets/brand/pattern-triangle.png",
     circle: "/assets/brand/pattern-circle.png",

@@ -37,6 +37,17 @@ const LOCAL_BRAND_LOGOS: Record<string, string> = {
   chamtien: "/assets/network-v2/brands/cham-tien.png",
   dailio: "/assets/network-v2/brands/dailio.png",
   dashago: "/assets/network-v2/brands/dashago.png",
+  aeon: "/assets/network-v2/brands/aeon.png",
+  highlandscoffee: "/assets/network-v2/brands/highlands-coffee.png",
+  highlands: "/assets/network-v2/brands/highlands-coffee.png",
+  katinat: "/assets/network-v2/brands/katinat.png",
+  lotteria: "/assets/network-v2/brands/lotteria.png",
+  ministop: "/assets/network-v2/brands/ministop.png",
+  nhathuoclongchau: "/assets/network-v2/brands/nha-thuoc-long-chau.png",
+  longchau: "/assets/network-v2/brands/nha-thuoc-long-chau.png",
+  thegioididong: "/assets/network-v2/brands/the-gioi-di-dong.png",
+  vietnamairlines: "/assets/network-v2/brands/vietnam-airlines.png",
+  winmart: "/assets/network-v2/brands/winmart.png",
 };
 
 export async function getPartnerLogos(locale: string): Promise<Map<string, string>> {
