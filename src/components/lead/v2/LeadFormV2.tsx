@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
 import { OtpInput } from "@/components/ui/OtpInput";
-import { Select } from "@/components/ui/Select";
 
 // Website 2.0 flow 03 "Tư vấn nhanh": info + consent -> validate -> OTP email
 // -> success, continue exploring. Lead is not an account; OTP grants nothing,
@@ -18,12 +17,6 @@ type FieldErrors = Partial<Record<string, string>>;
 
 const INDUSTRIES = ["retail", "fmcg", "fnb", "finance", "telecom", "agency", "other"] as const;
 const REGIONS = ["nationwide", "north", "central", "south"] as const;
-const REGION_LABELS: Record<(typeof REGIONS)[number], string> = {
-  nationwide: "Toàn quốc",
-  north: "Miền Bắc",
-  central: "Miền Trung",
-  south: "Miền Nam",
-};
 const RESEND_COOLDOWN_SECONDS = 45;
 
 interface ApiErrorBody {
@@ -62,9 +55,9 @@ export function LeadFormV2({
     fullName: "",
     company: "",
     phone: "",
-    industry: "",
-    region: "",
   });
+  const [industries, setIndustries] = useState<string[]>([]);
+  const [regions, setRegions] = useState<string[]>([]);
   const [consentContact, setConsentContact] = useState(false);
   const [consentMarketing, setConsentMarketing] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -85,6 +78,14 @@ export function LeadFormV2({
 
   const set = (key: keyof typeof fields) => (value: string) =>
     setFields((prev) => ({ ...prev, [key]: value }));
+  const toggleIndustry = (code: string) =>
+    setIndustries((prev) => (prev.includes(code) ? prev.filter((c) => c !== code) : [...prev, code]));
+  const toggleRegion = (code: string) =>
+    setRegions((prev) => {
+      if (prev.includes(code)) return prev.filter((c) => c !== code);
+      // nationwide loại trừ miền lẻ và ngược lại
+      return code === "nationwide" ? ["nationwide"] : [...prev.filter((c) => c !== "nationwide"), code];
+    });
 
   const validate = (): FieldErrors => {
     const next: FieldErrors = {};
@@ -92,8 +93,8 @@ export function LeadFormV2({
     if (!fields.fullName.trim()) next.fullName = t("errors.fullName");
     if (!fields.company.trim()) next.company = t("errors.company");
     if (!/^\+[1-9]\d{7,14}$/.test(normalizePhone(fields.phone))) next.phone = t("errors.phone");
-    if (!fields.industry) next.industry = t("errors.industry");
-    if (!fields.region) next.region = t("errors.region");
+    if (!industries.length) next.industries = t("errors.industry");
+    if (!regions.length) next.regions = t("errors.region");
     if (!consentContact) next.consent = t("errors.consent");
     return next;
   };
@@ -123,8 +124,8 @@ export function LeadFormV2({
         email: fields.email.trim(),
         phone: normalizePhone(fields.phone),
         company: fields.company.trim(),
-        industry: fields.industry,
-        regions: [REGION_LABELS[fields.region as (typeof REGIONS)[number]]],
+        industries,
+        regions,
         consentContact,
         consentMarketing,
         turnstileToken: null,
@@ -323,31 +324,31 @@ export function LeadFormV2({
           onChange={(e) => set("phone")(e.target.value)}
           error={errors.phone}
         />
-        <Select
-          name="industry"
-          label={t("industry")}
-          required
-          value={fields.industry}
-          onChange={(e) => set("industry")(e.target.value)}
-          error={errors.industry}
-          options={[
-            { value: "", label: t("selectIndustry") },
-            ...INDUSTRIES.map((key) => ({ value: key, label: t(`industries.${key}`) })),
-          ]}
-        />
-        <Select
-          name="region"
-          label={t("region")}
-          required
-          value={fields.region}
-          onChange={(e) => set("region")(e.target.value)}
-          error={errors.region}
-          options={[
-            { value: "", label: t("selectRegion") },
-            ...REGIONS.map((key) => ({ value: key, label: t(`regions.${key}`) })),
-          ]}
-        />
       </div>
+      <fieldset name="industries" className="mt-4 border-0 p-0">
+        <legend className="text-sm font-bold">{t("industry")} * <span className="font-normal text-[var(--ink-muted)]">({t("multiHint")})</span></legend>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {INDUSTRIES.map((code) => (
+            <button key={code} type="button" aria-pressed={industries.includes(code)} onClick={() => toggleIndustry(code)}
+              className={`min-h-11 rounded-full border px-4 text-sm font-bold ${industries.includes(code) ? "border-[var(--accent)] bg-[var(--accent)] text-white" : "border-[var(--border)]"}`}>
+              {t(`industries.${code}`)}
+            </button>
+          ))}
+        </div>
+        {errors.industries && <p className="mt-1 text-sm text-[var(--status-error)]">{errors.industries}</p>}
+      </fieldset>
+      <fieldset name="regions" className="mt-4 border-0 p-0">
+        <legend className="text-sm font-bold">{t("region")} * <span className="font-normal text-[var(--ink-muted)]">({t("multiHint")})</span></legend>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {REGIONS.map((code) => (
+            <button key={code} type="button" aria-pressed={regions.includes(code)} onClick={() => toggleRegion(code)}
+              className={`min-h-11 rounded-full border px-4 text-sm font-bold ${regions.includes(code) ? "border-[var(--accent)] bg-[var(--accent)] text-white" : "border-[var(--border)]"}`}>
+              {t(`regions.${code}`)}
+            </button>
+          ))}
+        </div>
+        {errors.regions && <p className="mt-1 text-sm text-[var(--status-error)]">{errors.regions}</p>}
+      </fieldset>
       <div className="mt-4 space-y-3">
         <Checkbox
           name="consent"

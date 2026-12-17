@@ -108,7 +108,8 @@
       "benefit1": "Phân tích độ phủ theo tỉnh thành",
       "benefit2": "Xu hướng tiếp cận theo thời gian",
       "benefit3": "Dữ liệu nhóm địa điểm và đối tác"
-    }
+    },
+    "multiHint": "chọn nhiều"
   },
   "errors": {
     "notFoundTitle": "404 - Không tìm thấy trang",

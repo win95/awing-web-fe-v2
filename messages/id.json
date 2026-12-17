@@ -108,7 +108,8 @@
       "benefit1": "Analisis cakupan per provinsi",
       "benefit2": "Tren jangkauan dari waktu ke waktu",
       "benefit3": "Data grup lokasi dan mitra"
-    }
+    },
+    "multiHint": "pilih beberapa"
   },
   "errors": {
     "notFoundTitle": "404 - Halaman Tidak Ditemukan",

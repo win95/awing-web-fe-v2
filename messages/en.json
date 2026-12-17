@@ -108,7 +108,8 @@
       "benefit1": "Coverage analysis by province",
       "benefit2": "Reach trends over time",
       "benefit3": "Place-group and partner data"
-    }
+    },
+    "multiHint": "select multiple"
   },
   "errors": {
     "notFoundTitle": "404 - Page Not Found",
