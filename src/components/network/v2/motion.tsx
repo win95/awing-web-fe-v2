@@ -328,11 +328,24 @@ export function SlideIndicator({
 export function AnimatedSegments({
   value,
   max,
+  rank,
 }: {
   value: number;
   max: number;
+  rank?: number;
 }) {
-  const filled = max > 0 ? Math.max(1, Math.round((value / max) * 5)) : 0;
+  // Figma Top 10 Scale is a coarse rank tier (1: 5 bars, 2-5: 4, 6-10: 3),
+  // not linear reach share — HCM/Hanoi dwarf the rest, linear would read 5/5/1/1/1.
+  const filled =
+    rank != null
+      ? rank <= 1
+        ? 5
+        : rank <= 5
+          ? 4
+          : 3
+      : max > 0
+        ? Math.max(1, Math.round((value / max) * 5))
+        : 0;
   const [shown, setShown] = useState<number | null>(null);
   const reduced = useReducedMotion();
 
@@ -353,12 +366,12 @@ export function AnimatedSegments({
 
   const current = shown ?? filled;
   return (
-    <span aria-hidden="true" className="flex shrink-0 gap-1">
+    <span aria-hidden="true" className="flex w-[127px] shrink-0 gap-1 max-sm:w-[96px]">
       {[0, 1, 2, 3, 4].map((i) => (
         <span
           key={i}
           className={cn(
-            "h-[5px] w-4 rounded-full transition-colors duration-500",
+            "h-2 min-w-0 flex-1 rounded-full transition-colors duration-500",
             i < current ? "bg-[var(--accent)]" : "bg-[var(--v2-border)]"
           )}
           style={{ transitionDelay: `${i * 45}ms` }}

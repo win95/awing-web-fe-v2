@@ -1,7 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { ArrowUpRight, Compass, Eye, Info, Sparkles } from "lucide-react";
+import { ArrowUpRight, Eye, Info, Sparkles } from "lucide-react";
 import { Section } from "@/components/ui/Section";
 import { LeadCtaButton } from "@/components/lead/v2/LeadDialogV2";
 import { CopyLinkButton, DataPopover, PartnerPanel } from "./interactions";
@@ -833,7 +833,7 @@ explorerHref={explorerHref()}
                     <span className="aw-num hidden text-sm text-[var(--v2-muted)] sm:inline">
                       <AnimatedNumber value={province.views} format="compact" locale={locale} />
                     </span>
-                    <Segments value={province.views} max={top10Max} />
+                    <Segments value={province.views} max={top10Max} rank={index + 1} />
                   </Link>
                   <DataPopover
                     title={provinceLabel(province.province_name, locale)}
@@ -887,9 +887,9 @@ explorerHref={explorerHref()}
                     aria-label={t("v2.mapExploreProvince", {
                       province: provinceLabel(province.province_name, locale),
                     })}
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--accent)] no-underline hover:bg-[var(--v2-region-card)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+                    className="flex h-11 w-6 shrink-0 items-center justify-center text-[var(--accent)] no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
                   >
-                    <Compass className="h-5 w-5" aria-hidden="true" />
+                    <ArrowUpRight className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
                   </Link>
                 </li>
               ))}

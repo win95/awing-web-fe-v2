@@ -219,6 +219,6 @@ export function ProvincePicker({
 }
 
 // Segmented reach indicator (Figma Top 10: dashed segments), animated fill.
-export function Segments({ value, max }: { value: number; max: number }) {
-  return <AnimatedSegments value={value} max={max} />;
+export function Segments({ value, max, rank }: { value: number; max: number; rank?: number }) {
+  return <AnimatedSegments value={value} max={max} rank={rank} />;
 }
