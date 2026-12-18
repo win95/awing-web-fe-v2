@@ -81,19 +81,19 @@
       "generic": "Có lỗi xảy ra. Vui lòng thử lại."
     },
     "industries": {
-      "retail": "Bán lẻ",
-      "fmcg": "FMCG",
-      "fnb": "F&B / Nhà hàng",
-      "finance": "Tài chính / Ngân hàng",
-      "telecom": "Viễn thông",
-      "agency": "Agency / Quảng cáo",
-      "other": "Khác"
+      "Retail": "Bán lẻ",
+      "Fmcg": "FMCG",
+      "Fnb": "F&B / Nhà hàng",
+      "Finance": "Tài chính / Ngân hàng",
+      "Telecom": "Viễn thông",
+      "Agency": "Agency / Quảng cáo",
+      "Other": "Khác"
     },
     "regions": {
-      "nationwide": "Toàn quốc",
-      "north": "Miền Bắc",
-      "central": "Miền Trung",
-      "south": "Miền Nam"
+      "Nationwide": "Toàn quốc",
+      "North": "Miền Bắc",
+      "Central": "Miền Trung",
+      "South": "Miền Nam"
     },
     "v2": {
       "eyebrow": "TƯ VẤN NHANH",

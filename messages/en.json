@@ -81,19 +81,19 @@
       "generic": "Something went wrong. Please try again."
     },
     "industries": {
-      "retail": "Retail",
-      "fmcg": "FMCG",
-      "fnb": "F&B / Restaurants",
-      "finance": "Finance / Banking",
-      "telecom": "Telecom",
-      "agency": "Agency / Advertising",
-      "other": "Other"
+      "Retail": "Retail",
+      "Fmcg": "FMCG",
+      "Fnb": "F&B / Restaurants",
+      "Finance": "Finance / Banking",
+      "Telecom": "Telecom",
+      "Agency": "Agency / Advertising",
+      "Other": "Other"
     },
     "regions": {
-      "nationwide": "Nationwide",
-      "north": "North",
-      "central": "Central",
-      "south": "South"
+      "Nationwide": "Nationwide",
+      "North": "North",
+      "Central": "Central",
+      "South": "South"
     },
     "v2": {
       "eyebrow": "QUICK ADVICE",

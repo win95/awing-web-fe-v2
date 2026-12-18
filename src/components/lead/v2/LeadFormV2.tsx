@@ -13,8 +13,8 @@ import { Input } from "@/components/ui/Input";
 type Step = "details" | "success";
 type FieldErrors = Partial<Record<string, string>>;
 
-const INDUSTRIES = ["retail", "fmcg", "fnb", "finance", "telecom", "agency", "other"] as const;
-const REGIONS = ["nationwide", "north", "central", "south"] as const;
+const INDUSTRIES = ["Retail", "Fmcg", "Fnb", "Finance", "Telecom", "Agency", "Other"] as const;
+const REGIONS = ["Nationwide", "North", "Central", "South"] as const;
 
 interface ApiErrorBody {
   error?: { code?: string; message?: string; details?: Record<string, unknown> };
@@ -69,8 +69,8 @@ export function LeadFormV2({
   const toggleRegion = (code: string) =>
     setRegions((prev) => {
       if (prev.includes(code)) return prev.filter((c) => c !== code);
-      // nationwide loại trừ miền lẻ và ngược lại
-      return code === "nationwide" ? ["nationwide"] : [...prev.filter((c) => c !== "nationwide"), code];
+      // Nationwide loại trừ miền lẻ và ngược lại
+      return code === "Nationwide" ? ["Nationwide"] : [...prev.filter((c) => c !== "Nationwide"), code];
     });
 
   const validate = (): FieldErrors => {

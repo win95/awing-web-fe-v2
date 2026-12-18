@@ -81,19 +81,19 @@
       "generic": "Terjadi kesalahan. Silakan coba lagi."
     },
     "industries": {
-      "retail": "Ritel",
-      "fmcg": "FMCG",
-      "fnb": "F&B / Restoran",
-      "finance": "Keuangan / Perbankan",
-      "telecom": "Telekomunikasi",
-      "agency": "Agensi / Periklanan",
-      "other": "Lainnya"
+      "Retail": "Ritel",
+      "Fmcg": "FMCG",
+      "Fnb": "F&B / Restoran",
+      "Finance": "Keuangan / Perbankan",
+      "Telecom": "Telekomunikasi",
+      "Agency": "Agensi / Periklanan",
+      "Other": "Lainnya"
     },
     "regions": {
-      "nationwide": "Seluruh negeri",
-      "north": "Utara",
-      "central": "Tengah",
-      "south": "Selatan"
+      "Nationwide": "Seluruh negeri",
+      "North": "Utara",
+      "Central": "Tengah",
+      "South": "Selatan"
     },
     "v2": {
       "eyebrow": "KONSULTASI CEPAT",
