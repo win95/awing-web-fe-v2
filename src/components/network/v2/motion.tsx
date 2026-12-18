@@ -393,6 +393,9 @@ export interface TrendBar {
   href?: string;
   selected?: boolean;
   ariaLabel?: string;
+  // Guest illustrative history column: blurred shape only, carries no value.
+  illustrative?: boolean;
+  heightPct?: number;
 }
 
 /** Explorer trend columns: grow on entry, morph height on filter change. */
@@ -426,12 +429,18 @@ export function TrendBars({
       aria-label={ariaLabel}
     >
       {bars.map((bar, index) => {
-        const pct = bar.value > 0 && max > 0 ? Math.max(2, (bar.value / max) * 100) : 0;
+        const pct = bar.illustrative
+          ? (bar.heightPct ?? 68)
+          : bar.value > 0 && max > 0
+            ? Math.max(2, (bar.value / max) * 100)
+            : 0;
         const column = (
           <div
             className={cn(
               "w-full rounded-t transition-[opacity,box-shadow] duration-300",
-              bar.value > 0
+              bar.illustrative
+                ? "bg-[#c96a66] opacity-60 blur-[4px]"
+                : bar.value > 0
                   ? bar.tone === "earlier"
                     ? "bg-[#d06965]"
                     : "bg-[var(--accent)]"
@@ -440,6 +449,14 @@ export function TrendBars({
                 "shadow-[inset_0_0_0_2px_var(--v2-ink)] brightness-110"
             )}
             style={{
+              ...(bar.illustrative
+                ? {
+                    maskImage:
+                      "linear-gradient(to bottom, black 65%, transparent 100%)",
+                    WebkitMaskImage:
+                      "linear-gradient(to bottom, black 65%, transparent 100%)",
+                  }
+                : {}),
               height: grown ? (pct > 0 ? `${pct}%` : "3px") : "0%",
               transition: reduced
                 ? "none"
@@ -470,7 +487,8 @@ export function TrendBars({
         return (
           <div
             key={`${bar.period}-${index}`}
-            title={bar.title || undefined}
+            title={bar.illustrative ? undefined : bar.title || undefined}
+            aria-hidden={bar.illustrative || undefined}
             className={columnClass}
           >
             {column}

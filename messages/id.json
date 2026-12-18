@@ -433,7 +433,7 @@
       "rankInRegionNote": "peringkat dalam wilayah",
       "timeframe": "Rentang waktu",
       "tfMonths": "{months} bulan",
-      "lockTimeframeCaption": "Tamu melihat 3 bulan terakhir · Rentang 6/12 bulan pada linimasa perlu masuk.",
+      "lockTimeframeCaption": "Dua periode terakhir menampilkan angka sebenarnya · Kolom buram hanya mengilustrasikan data historis dan tidak memuat angka.",
       "exAvgPerMonth": "Rata-rata/bulan",
       "categoryInfo": "Info grup",
       "categoryGroups": {

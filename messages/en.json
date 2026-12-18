@@ -433,7 +433,7 @@
       "rankInRegionNote": "rank within region",
       "timeframe": "Timeframe",
       "tfMonths": "{months} months",
-      "lockTimeframeCaption": "Guests see the latest 3 months · 6/12-month frames on the timeline need sign-in.",
+      "lockTimeframeCaption": "The two most recent periods show real figures · The blurred column only illustrates historical data and carries no figures.",
       "exAvgPerMonth": "Average/month",
       "categoryInfo": "Group info",
       "categoryGroups": {

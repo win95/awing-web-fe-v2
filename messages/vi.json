@@ -433,7 +433,7 @@
       "rankInRegionNote": "hạng trong miền",
       "timeframe": "Khung thời gian",
       "tfMonths": "{months} tháng",
-      "lockTimeframeCaption": "Khách xem 3 tháng gần nhất · Khung 6/12 tháng trên trục thời gian cần đăng nhập.",
+      "lockTimeframeCaption": "Hai kỳ gần nhất hiện số thật · Cột mờ chỉ minh họa dữ liệu lịch sử, không chứa số liệu.",
       "exAvgPerMonth": "Trung bình/tháng",
       "categoryInfo": "Thông tin nhóm",
       "categoryGroups": {

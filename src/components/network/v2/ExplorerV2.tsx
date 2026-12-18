@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Section } from "@/components/ui/Section";
 import { LeadCtaButton } from "@/components/lead/v2/LeadDialogV2";
-import { CopyLinkButton, DataPopover } from "./interactions";
+import { CopyLinkButton, DataPopover, PopoverLeadButton } from "./interactions";
 import { V2Empty, V2Pill, V2Tabs } from "./parts";
 import { BackgroundVideo } from "./BackgroundVideo";
 import { categoryImage, NETWORK_V2_ASSETS } from "@/lib/network/assets";
@@ -122,15 +122,34 @@ export async function NetworkExplorerV2({
 
   // BE returns scoped, zero-filled buckets; no FE month-slice.
   const points = timeseries?.points ?? [];
-  const chartPoints = points.map((point) => ({ period: point.period, value: point.value }));
+  // Guest (tran 2026-12-18): 2 real recent months + 1 blurred illustrative
+  // older column with no data behind it; summary counts real months only.
+  const displayPoints = isAccount ? points : points.slice(-2);
+  const prevMonthPeriod = (period: string) => {
+    const [y, m] = period.slice(0, 7).split("-").map(Number);
+    const d = new Date(Date.UTC(y, m - 2, 1));
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+  };
+  const blurredPeriod = !isAccount && points.length > 0
+    ? points.length >= 3
+      ? points[points.length - 3].period
+      : prevMonthPeriod(points[0].period)
+    : null;
+  const chartPoints = displayPoints.map((point) => ({ period: point.period, value: point.value }));
   const chartMax = Math.max(0, ...chartPoints.map((p) => p.value));
   const peak = chartPoints.reduce<(typeof chartPoints)[number] | null>(
     (best, point) => (best == null || point.value > best.value ? point : best),
     null
   );
   const lift = isAccount && granularity === "day" ? weekendLiftPct(points) : null;
-  const totalReach = points.reduce((sum, point) => sum + point.value, 0);
-  const avgPerMonth = timeframe > 0 ? totalReach / timeframe : 0;
+  const totalReach = displayPoints.reduce((sum, point) => sum + point.value, 0);
+  const avgPerMonth = isAccount
+    ? timeframe > 0
+      ? totalReach / timeframe
+      : 0
+    : displayPoints.length > 0
+      ? totalReach / displayPoints.length
+      : 0;
   const periodLabel = (period: string) =>
     granularity === "month" ? period : formatBeDateShort(period);
 
@@ -174,7 +193,7 @@ export async function NetworkExplorerV2({
   const matrixMaxCount = Math.max(0, ...matrixCategories.flatMap((cat) => REGION_CODES.map((c) => cat.byMien[c])));
 
   const pinnedPoint = periodParam
-    ? (points.find((point) => point.period === periodParam) ?? null)
+    ? (displayPoints.find((point) => point.period === periodParam) ?? null)
     : null;
   const canDrillPinned = isAccount && granularity === "month" && pinnedPoint != null;
 
@@ -464,10 +483,22 @@ export async function NetworkExplorerV2({
                   }))}
                 />
               ) : (
+                <div className="relative">
                 <TrendBars
                   ariaLabel={t("v2.exReach")}
                   max={chartMax}
-                  bars={points.map((point, pointIndex, visible) => ({
+                  bars={[
+                    ...(!isAccount && blurredPeriod
+                      ? [{
+                          period: blurredPeriod,
+                          label: periodLabel(blurredPeriod),
+                          title: "",
+                          value: 0,
+                          illustrative: true,
+                          heightPct: 88,
+                        }]
+                      : []),
+                    ...displayPoints.map((point, pointIndex, visible) => ({
                     period: point.period,
                     label: periodLabel(point.period),
                     title: `${periodLabel(point.period)} · ${formatInt(point.value, locale)}`,
@@ -479,8 +510,25 @@ export async function NetworkExplorerV2({
                       value: formatInt(point.value, locale),
                     }),
                     href: `${href({ period: pinnedPoint?.period === point.period ? null : point.period })}#trend`,
-                  }))}
+                    })),
+                  ]}
                 />
+                {!isAccount && blurredPeriod && (
+                  <div className="absolute top-20 left-2 w-[min(280px,calc(100%-16px))] rounded-[20px] bg-white p-5 shadow-xl md:top-20 md:left-10">
+                    <p className="m-0 flex items-center gap-1.5 text-xs font-bold tracking-wide text-[var(--accent)] uppercase">
+                      <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                      {t("v2.lockTrendCardKicker")}
+                    </p>
+                    <p className="mt-2 mb-0 text-lg leading-snug font-bold text-[var(--v2-ink)]">{t("v2.lockTrendCardTitle")}</p>
+                    <p className="mt-1 mb-0 text-sm text-[var(--v2-muted)]">{t("v2.lockTrendCardSub")}</p>
+                    <PopoverLeadButton
+                      source={leadSource("network-v2-lock-trend", { scope: scopeLabel })}
+                      label={t("v2.lockTrendCardCta")}
+                      className="mt-4 w-full"
+                    />
+                  </div>
+                )}
+                </div>
               )}
               {isAccount ? (
                 <div className="aw-num mt-2 flex justify-between text-xs text-[var(--v2-muted)]">
@@ -490,8 +538,8 @@ export async function NetworkExplorerV2({
                 </div>
               ) : (
                 <TrendTimeline
-                  lockedLabels={[t("v2.tfMonths", { months: 12 }), t("v2.tfMonths", { months: 6 })]}
-                  allowedLabels={points.map((point) => monthLabel(point.period.slice(0, 7)))}
+                  lockedLabels={blurredPeriod ? [monthLabel(blurredPeriod.slice(0, 7))] : []}
+                  allowedLabels={displayPoints.map((point) => monthLabel(point.period.slice(0, 7)))}
                   ariaLabel={t("v2.click.trendBlurredAria")}
                   leadSource={leadSource("network-v2-lock-trend", { scope: scopeLabel })}
                 />
