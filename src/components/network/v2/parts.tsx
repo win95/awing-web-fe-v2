@@ -32,7 +32,7 @@ export function V2Tabs({
         : "border-transparent text-[var(--v2-muted)] hover:text-[var(--v2-ink)]"
     );
   return (
-    <nav aria-label="Network" className="border-b border-[var(--v2-border)] bg-[var(--surface)]">
+    <nav aria-label="Network" className="sticky top-14 z-40 border-b border-[var(--v2-border)] bg-[var(--surface)]/95 backdrop-blur xl:top-[72px]">
       <div className="aw-container">
         <SlideIndicator variant="tab" className="flex gap-8 overflow-x-auto">
           <Link href={`/${locale}/network${qs}`} aria-current={active === "overview" ? "true" : undefined} className={tab(active === "overview")}>

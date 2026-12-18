@@ -23,7 +23,6 @@ import {
   formatPct,
   formatSignedPct,
   leadSource,
-  networkFilterParams,
   parseNetworkFilter,
   parsePartnerId,
   provinceLabel,
@@ -51,26 +50,25 @@ export async function NetworkOverviewV2({
   const auth = await getAuthState();
   // Total filter: region/province/category/month (brand = legacy alias of
   // category). Province wins over region; guest month locks to current month.
-  const now = new Date();
-  const currentMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1))
-    .toISOString()
-    .slice(0, 7);
   const rawFilter = parseNetworkFilter(query, { legacyBrand: true });
-  const filter: NetworkFilter =
-    auth.tier !== "account" && rawFilter.month && rawFilter.month !== currentMonth
-      ? { ...rawFilter, month: currentMonth }
-      : rawFilter;
+  // Local filters only (tran 2026-12-18): region scopes the Regions stage,
+  // category scopes Brands, province scopes Map/Top10; KPI stays national
+  // and no section propagates its filter to the others. Month is dropped.
+  const filter: NetworkFilter = { ...rawFilter, month: null };
   const region = filter.region;
   const selectedCode = filter.province;
   const categoryParam = filter.category;
   const monthParam = filter.month;
-  const [snapshot, provincesTop, partnersTop, places, partnerLogos] = await Promise.all([
-    getSnapshot(filter),
-    getProvincesTop({ category: categoryParam, month: monthParam }),
-    getPartnersTop(filter),
-    getPlacesByCategoryMien({ province: selectedCode, month: monthParam }),
+  const [snapshot, regionSnapshot, provincesTop, partnersTop, places, partnerLogos] = await Promise.all([
+    // KPI + stage numbers: national snapshot; region stage gets its own scoped one.
+    getSnapshot(),
+    region || selectedCode ? getSnapshot({ region, province: selectedCode }) : Promise.resolve(null),
+    getProvincesTop(),
+    getPartnersTop({ category: categoryParam }),
+    getPlacesByCategoryMien(),
     getPartnerLogos(locale),
   ]);
+  const stageSnapshot = regionSnapshot ?? snapshot;
   const heroImages = networkV2HeroImages();
   const partners = partnersTop?.partners ?? [];
   const provinces = provincesTop?.provinces ?? [];
@@ -90,11 +88,12 @@ export async function NetworkOverviewV2({
       { partner: partner ?? null }
     );
   };
+  // Explorer has its own global filter; Overview local filters never carry over.
   const explorerHref = (
     patch?: Partial<NetworkFilter>,
     extra?: Record<string, string | null | undefined>,
     hash?: string
-  ) => filterHref(`/${locale}/network/explorer`, filter, patch, extra, hash);
+  ) => filterHref(`/${locale}/network/explorer`, { region: null, province: null, category: null, month: null }, patch, extra, hash);
   // Clicking the selected province again deselects it (toggle).
   const provinceHref = (code: string) =>
     `${href({ province: code === selectedCode ? null : code })}#infrastructure`;
@@ -160,7 +159,7 @@ export async function NetworkOverviewV2({
   // Brand grid is BE-scoped to the active category (default pill included).
   const brandPartnersTop =
     activeBrand && activeBrand !== categoryParam
-      ? await getPartnersTop({ ...filter, category: activeBrand })
+      ? await getPartnersTop({ category: activeBrand })
       : partnersTop;
   const brandPartners = brandPartnersTop?.partners ?? [];
   const brandGroupViews = brandPartners.reduce((sum, x) => sum + x.views, 0);
@@ -217,27 +216,12 @@ export async function NetworkOverviewV2({
           detailHref: "#brands",
           detailLabel: t("v2.click.kpiDetailBrands"),
         },
-        {
-          label: t("v2.kpiGrowth"),
-          value: snapshot.growth_pct,
-          format: "signedPct" as const,
-          suffix: "",
-          definition: t("v2.click.kpiGrowthDef"),
-          exact:
-            snapshot.growth_pct != null
-              ? formatSignedPct(snapshot.growth_pct, locale)
-              : "—",
-          prev: null,
-          extra: null,
-          detailHref: explorerHref(undefined, undefined, "#trend"),
-          detailLabel: t("v2.click.kpiDetailTrend"),
-        },
       ]
     : [];
 
   return (
     <main id="main-content" data-product="network" data-version="v2" className="flex flex-1 flex-col bg-[var(--surface)]">
-      <V2Tabs locale={locale} active="overview" overviewLabel={t("v2.tabsOverview")} explorerLabel={t("v2.tabsExplore")} query={networkFilterParams(filter).toString()} />
+      <V2Tabs locale={locale} active="overview" overviewLabel={t("v2.tabsOverview")} explorerLabel={t("v2.tabsExplore")} />
       <MotionScope>
 
       {/* Regions Stage */}
@@ -273,9 +257,9 @@ export async function NetworkOverviewV2({
               </div>
               <div className="grid w-full grid-cols-3 gap-4">
                 {[
-                  { label: t("common.reach"), value: snapshot?.views ?? null, format: "compact" as const, target: "#kpi" },
-                  { label: t("common.places"), value: snapshot?.places ?? null, format: "int" as const, target: "#infrastructure" },
-                  { label: t("common.partners"), value: snapshot?.partners ?? null, format: "int" as const, target: "#brands" },
+                  { label: t("common.reach"), value: stageSnapshot?.views ?? null, format: "compact" as const, target: "#kpi" },
+                  { label: t("common.places"), value: stageSnapshot?.places ?? null, format: "int" as const, target: "#infrastructure" },
+                  { label: t("common.partners"), value: stageSnapshot?.partners ?? null, format: "int" as const, target: "#brands" },
                 ].map((item, i) => (
                   <div key={item.label} className="min-w-0">
                     <a
@@ -387,17 +371,17 @@ export async function NetworkOverviewV2({
           <V2Title a={t("v2.kpiTitleA")} b={t("v2.kpiTitleB")} />
           {periodNote}
         </div>
-        <p className="mt-2 mb-0 text-sm font-bold text-[var(--accent)]">{fullScopeLabel}</p>
+        <p className="mt-2 mb-0 text-sm font-bold text-[var(--accent)]">{t("common.nationwide")}</p>
         {snapshot ? (
           <>
             <Reveal className="mt-10">
-            <div className="grid grid-cols-2 border-t border-[var(--v2-border)] lg:grid-cols-4">
+            <div className="grid grid-cols-1 border-t border-[var(--v2-border)] sm:grid-cols-3">
               {kpis.map((kpi, i) => (
                 <DataPopover
                   key={kpi.label}
                   title={kpi.label}
                   closeLabel={t("v2.click.close")}
-                  align={i >= 2 ? "right" : "left"}
+                  align={i >= 1 ? "right" : "left"}
                   wrapperClassName="group relative isolate min-w-0 overflow-hidden bg-[var(--surface)]"
                   triggerClassName="block h-full w-full p-6 text-left transition-[color,box-shadow] duration-500 ease-[cubic-bezier(0.2,0,0,1)] hover:text-white hover:shadow-[inset_0_0_0_2px_var(--v2-ink)] focus-visible:text-white active:text-white md:p-8"
                   trigger={
@@ -558,11 +542,7 @@ export async function NetworkOverviewV2({
                     copyHref={`${href({ category: partner.business_category, partner: String(partner.workspace_id) })}#brands`}
                     copyLabel={t("v2.click.copyLink")}
                     copiedLabel={t("v2.click.copied")}
-                    explorerHref={explorerHref(
-                      partner.business_category ? { category: partner.business_category } : undefined,
-                      { partner: String(partner.workspace_id) },
-                      "#partners"
-                    )}
+explorerHref={explorerHref()}
                     explorerLabel={t("overview.viewInExplorer")}
                     leadSource={leadSource("network-v2-brand", {
                       partner_id: partner.workspace_id,
@@ -609,7 +589,7 @@ export async function NetworkOverviewV2({
             </FlipList>
             <p className="mt-6 mb-0">
               <Link
-                href={explorerHref(activeBrand ? { category: activeBrand } : undefined, undefined, "#partners")}
+                href={explorerHref()}
                 className="inline-flex items-center gap-2 text-sm font-bold text-[var(--accent)] no-underline hover:underline"
               >
                 {t("v2.brandsExplore")}
@@ -744,7 +724,7 @@ export async function NetworkOverviewV2({
                           {selected.top_categories.map((category) => (
                             <Link
                               key={category}
-                              href={explorerHref({ province: selected.province_code, category }, undefined, "#partners")}
+                              href={explorerHref({ province: selected.province_code })}
                               className="inline-flex min-h-11 items-center rounded-full border border-[var(--v2-control-border)] bg-[var(--surface)] px-4 text-sm font-bold text-[var(--v2-ink)] no-underline hover:border-[var(--accent)] hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
                             >
                               {category}

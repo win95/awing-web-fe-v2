@@ -70,11 +70,16 @@ export function getPartnersTop(filter?: Partial<NetworkFilter>, limit?: number) 
 
 export function getTimeseries(
   granularity: "day" | "week" | "month",
-  filter?: Partial<NetworkFilter>
+  filter?: Partial<NetworkFilter>,
+  window?: { from: string; to: string }
 ) {
   const params = filterParams(filter);
   params.set("metric", "views");
   params.set("granularity", granularity);
+  if (window) {
+    params.set("from", window.from);
+    params.set("to", window.to);
+  }
   return fetchBe<Timeseries>(`timeseries?${params.toString()}`);
 }
 

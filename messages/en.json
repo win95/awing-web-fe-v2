@@ -278,7 +278,7 @@
       "kpiCtaTitle": "From scale to reach opportunity",
       "kpiCtaSub": "Understand how the network changes and pick the right moment for your campaign.",
       "kpiCtaLink": "Talk to AWING",
-      "brandsTitleA": "Brands by",
+      "brandsTitleA": "Top brands by",
       "brandsTitleB": "place group",
       "brandsCount": "Brands · {groups} groups",
       "brandsInGroup": "brands",
@@ -424,7 +424,12 @@
       "matrixCaption": "3 regions · top 6 groups · {date}",
       "matrixException": "The matrix always compares all 3 regions for the selected month; it is not filtered by the selected region/province/group.",
       "categoryDistributionNote": "The distribution shows every group in the selected scope; the filtered group is highlighted.",
-      "rankInRegionNote": "rank within region"
+      "rankInRegionNote": "rank within region",
+      "timeframe": "Timeframe",
+      "tfMonths": "{months} months",
+      "lockTimeframeCaption": "Guests see the latest 3 months · 6/12-month frames on the timeline need sign-in.",
+      "exAvgPerMonth": "Average/month",
+      "categoryInfo": "Group info"
     }
   },
   "login": {

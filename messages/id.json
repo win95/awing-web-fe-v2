@@ -278,7 +278,7 @@
       "kpiCtaTitle": "Dari skala ke peluang jangkauan",
       "kpiCtaSub": "Pahami perubahan jaringan dan pilih momen yang tepat untuk kampanye Anda.",
       "kpiCtaLink": "Bicara dengan AWING",
-      "brandsTitleA": "Merek menurut",
+      "brandsTitleA": "Merek teratas menurut",
       "brandsTitleB": "grup lokasi",
       "brandsCount": "Merek · {groups} grup",
       "brandsInGroup": "merek",
@@ -424,7 +424,12 @@
       "matrixCaption": "3 wilayah · 6 grup teratas · {date}",
       "matrixException": "Matriks selalu membandingkan ketiga wilayah untuk bulan terpilih; tidak disaring menurut wilayah/provinsi/grup terpilih.",
       "categoryDistributionNote": "Distribusi menampilkan semua grup dalam cakupan terpilih; grup yang disaring ditandai.",
-      "rankInRegionNote": "peringkat dalam wilayah"
+      "rankInRegionNote": "peringkat dalam wilayah",
+      "timeframe": "Rentang waktu",
+      "tfMonths": "{months} bulan",
+      "lockTimeframeCaption": "Tamu melihat 3 bulan terakhir · Rentang 6/12 bulan pada linimasa perlu masuk.",
+      "exAvgPerMonth": "Rata-rata/bulan",
+      "categoryInfo": "Info grup"
     }
   },
   "login": {

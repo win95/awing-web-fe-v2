@@ -3,20 +3,17 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Section } from "@/components/ui/Section";
 import { LeadCtaButton } from "@/components/lead/v2/LeadDialogV2";
-import { CopyLinkButton, DataPopover, PartnerPanel } from "./interactions";
+import { CopyLinkButton, DataPopover } from "./interactions";
 import { V2Empty, V2Pill, V2Tabs } from "./parts";
 import { BackgroundVideo } from "./BackgroundVideo";
 import { categoryImage, NETWORK_V2_ASSETS } from "@/lib/network/assets";
-import { AnimatedNumber, Crossfade, FlipList, MotionScope, Reveal, SlideIndicator, TrendBars, TrendTimeline } from "./motion";
+import { AnimatedNumber, Crossfade, FlipList, MotionScope, Reveal, SlideIndicator, TrendBars, TrendLine, TrendTimeline } from "./motion";
 import type { Locale } from "@/lib/i18n/config";
 import {
-  getPartnersTop,
   getPlacesByCategoryMien,
   getProvincesTop,
-  getSnapshot,
   getTimeseries,
 } from "@/lib/network/server";
-import { getPartnerLogos, normalizeBrandName } from "@/lib/network/strapi";
 import {
   aggregateCategories,
   applyFilterPatch,
@@ -27,9 +24,7 @@ import {
   formatPct,
   formatSignedPct,
   leadSource,
-  networkFilterParams,
   parseNetworkFilter,
-  parsePartnerId,
   parsePeriod,
   provinceLabel,
   seqColorV2,
@@ -38,10 +33,12 @@ import {
   REGION_CODES,
   REGION_MIEN,
   type NetworkFilter,
+  parseTimeframe,
+  timeframeWindow,
   type RegionCode,
 } from "@/lib/network/shared";
 import { cn } from "@/lib/utils";
-import { ArrowUpRight, Bookmark, Check, ChevronDown, Info, Lock, MapPin, Pin, Share2 } from "lucide-react";
+import { ArrowUpRight, Bookmark, ChevronDown, Info, Lock, MapPin, Pin, Share2 } from "lucide-react";
 import { getAuthState } from "@/lib/auth/session";
 
 // Explorer v2 follows Figma frame 161:45766 (Khám phá v2): hero, toolbar,
@@ -62,45 +59,33 @@ export async function NetworkExplorerV2({
   const t = await getTranslations({ locale, namespace: "network" });
   const auth = await getAuthState();
   const isAccount = auth.tier === "account";
-  // Total filter: every section below follows region/province/category/month.
-  const filter = parseNetworkFilter(query);
+  // Global filter only (tran 2026-12-18): region/province + large timeframe
+  // 3/6/12 months apply to the whole page. Category is NOT a filter anymore.
+  const filter = { ...parseNetworkFilter(query), category: null, month: null };
   const region = filter.region;
   const provinceCode = filter.province;
-  const categoryParam = filter.category;
-  // Guest locks (Figma): month granularity + current month only; account unlocks both.
+  const timeframe = parseTimeframe(query.tf, isAccount);
+  const window = timeframeWindow(timeframe);
+  // Granularity rules: guest month only (3 cols); account day only in 3mo frame.
+  const requestedG = query.g === "week" || query.g === "day" ? query.g : "month";
   const granularity: Granularity = !isAccount
     ? "month"
-    : query.g === "week" || query.g === "month" ? query.g : "day";
-  const now = new Date();
-  const monthOptions = Array.from({ length: 6 }, (_, i) => {
-    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1));
-    return d.toISOString().slice(0, 7);
-  });
-  const currentMonth = monthOptions[0];
-  const selectedMonth = isAccount && typeof query.month === "string" && monthOptions.includes(query.month) ? query.month : currentMonth;
+    : requestedG === "day" && timeframe !== 3
+      ? "month"
+      : requestedG;
   const monthLabel = (ym: string) => {
     const [y, m] = ym.split("-");
     return t("v2.monthOption", { month: Number(m), year: y });
   };
+  const timeframeLabel = t("v2.tfMonths", { months: timeframe });
 
-  // Month always resolves (guest locked to current month); it is part of the filter.
-  const effFilter: NetworkFilter = { ...filter, month: selectedMonth };
-  const [snapshot, provincesTop, partnersTop, timeseries, places, placesMatrix, partnerLogos] =
-    await Promise.all([
-      getSnapshot(effFilter),
-      // Picker list: month-scoped, all categories so a selected province keeps its name.
-      getProvincesTop({ month: selectedMonth }),
-      getPartnersTop(effFilter),
-      // Month granularity trends across months (no month param, guest lock intact);
-      // day/week buckets are inside the selected calendar month.
-      getTimeseries(granularity, granularity === "month" ? { ...effFilter, month: null } : effFilter),
-      getPlacesByCategoryMien({ province: provinceCode, month: selectedMonth }),
-      // Matrix always compares the 3 regions: month-only, never province-scoped.
-      provinceCode
-        ? getPlacesByCategoryMien({ month: selectedMonth })
-        : Promise.resolve(null),
-      getPartnerLogos(locale),
-    ]);
+  const effFilter: NetworkFilter = filter;
+  const [provincesTop, timeseries, places, placesMatrix] = await Promise.all([
+    getProvincesTop(),
+    getTimeseries(granularity, effFilter, window),
+    getPlacesByCategoryMien({ province: provinceCode }),
+    provinceCode ? getPlacesByCategoryMien() : Promise.resolve(null),
+  ]);
 
   const provinces = provincesTop?.provinces ?? [];
   const selectedProvince = provinceCode
@@ -113,25 +98,22 @@ export async function NetworkExplorerV2({
     : region
       ? regionLabel(region)
       : t("common.nationwide");
-  const categoryScopeLabel = categoryParam ? `${scopeLabel} · ${categoryParam}` : scopeLabel;
-  const fullScopeLabel = `${categoryScopeLabel} · ${monthLabel(selectedMonth)}`;
+  const categoryScopeLabel = scopeLabel;
+  const fullScopeLabel = `${scopeLabel} · ${timeframeLabel}`;
   const empty = <V2Empty title={t("common.emptyTitle")} description={t("common.emptyDesc")} />;
 
-  const partnerId = parsePartnerId(query.partner);
   const periodParam = parsePeriod(query.period);
 
   const href = (
-    patch: Partial<
-      Record<"region" | "province" | "g" | "month" | "category" | "partner" | "period", string | null>
-    >
+    patch: Partial<Record<"region" | "province" | "g" | "tf" | "period", string | null>>
   ) => {
-    const { g, partner, period, ...filterPatch } = patch;
+    const { g, tf, period, ...filterPatch } = patch;
     const next = applyFilterPatch(effFilter, filterPatch as Partial<NetworkFilter>);
-    const urlFilter = { ...next, month: next.month === currentMonth ? null : next.month };
+    const nextTf = tf === undefined ? timeframe : Number(tf);
     const nextG = g === undefined ? granularity : g;
-    return filterHref(`/${locale}/network/explorer`, urlFilter, undefined, {
-      g: nextG && nextG !== "day" ? nextG : null,
-      partner: partner ?? null,
+    return filterHref(`/${locale}/network/explorer`, next, undefined, {
+      tf: nextTf && nextTf !== 3 ? String(nextTf) : null,
+      g: nextG && nextG !== "month" ? nextG : null,
       period: period === undefined ? periodParam : period,
     });
   };
@@ -145,6 +127,8 @@ export async function NetworkExplorerV2({
     null
   );
   const lift = isAccount && granularity === "day" ? weekendLiftPct(points) : null;
+  const totalReach = points.reduce((sum, point) => sum + point.value, 0);
+  const avgPerMonth = timeframe > 0 ? totalReach / timeframe : 0;
   const periodLabel = (period: string) =>
     granularity === "month" ? period : formatBeDateShort(period);
 
@@ -169,19 +153,10 @@ export async function NetworkExplorerV2({
   const matrixShare = (cat: (typeof matrixCategories)[number], code: RegionCode) =>
     matrixColTotal(code) > 0 ? (cat.byMien[code] / matrixColTotal(code)) * 100 : 0;
 
-  // Partners come BE-filtered by the total filter; no FE category filter.
-  const partners = partnersTop?.partners ?? [];
-  const visiblePartners = partners;
-  const partnerMax = Math.max(0, ...partners.map((p) => p.views));
-  const partnersViewsTotal = partners.reduce((sum, x) => sum + x.views, 0);
   const pinnedPoint = periodParam
     ? (points.find((point) => point.period === periodParam) ?? null)
     : null;
-  const drillMonth =
-    isAccount && granularity === "month" && pinnedPoint
-      ? pinnedPoint.period.slice(0, 7)
-      : null;
-  const canDrillPinned = drillMonth != null && monthOptions.includes(drillMonth);
+  const canDrillPinned = isAccount && granularity === "month" && pinnedPoint != null;
 
   const heading2 = (a: string, b: string) => (
     <h2 className="m-0 text-[32px] leading-tight font-medium tracking-tight md:text-[44px]">
@@ -191,7 +166,7 @@ export async function NetworkExplorerV2({
 
   return (
     <main id="main-content" data-product="network" data-version="v2" className="flex flex-1 flex-col bg-[var(--surface)]">
-      <V2Tabs locale={locale} active="explorer" overviewLabel={t("v2.tabsOverview")} explorerLabel={t("v2.tabsExplore")} query={networkFilterParams(effFilter).toString()} />
+      <V2Tabs locale={locale} active="explorer" overviewLabel={t("v2.tabsOverview")} explorerLabel={t("v2.tabsExplore")} />
       <MotionScope>
 
       {/* Explore Hero (Figma 161:45769, 380px) */}
@@ -211,7 +186,7 @@ export async function NetworkExplorerV2({
       </section>
 
       {/* Sticky filter bar: region -> province -> time (User flow 02) */}
-      <div className="sticky top-14 z-30 border-b border-[var(--v2-border)] bg-[var(--surface)]/95 backdrop-blur xl:top-[72px]">
+      <div className="sticky top-[112px] z-30 xl:top-[128px] border-b border-[var(--v2-border)] bg-[var(--surface)]/95 backdrop-blur xl:top-[72px]">
         <div className="aw-container flex flex-wrap items-center gap-x-5 gap-y-2 py-3">
           <SlideIndicator className="order-3 flex w-full min-w-0 gap-2 overflow-x-auto pb-1 sm:order-none sm:w-auto sm:flex-1">
             <V2Pill href={href({ region: null, province: null })} active={!region && !selectedProvince}>
@@ -236,46 +211,20 @@ export async function NetworkExplorerV2({
               ))}
             </div>
           </details>
-          <details className="relative order-5 sm:order-none">
-            <summary className="flex h-11 cursor-pointer list-none items-center gap-2 rounded-full border border-[var(--v2-control-border)] px-4 text-sm font-medium whitespace-nowrap [&::-webkit-details-marker]:hidden">
-              {monthLabel(selectedMonth)}<ChevronDown className="h-4 w-4" aria-hidden="true" />
-            </summary>
-            <div className="absolute right-0 z-40 mt-2 w-72 rounded-[16px] border border-[var(--v2-border)] bg-[var(--surface)] p-2 shadow-xl">
-              {monthOptions.map((ym) => {
-                const locked = !isAccount && ym !== currentMonth;
-                return locked ? (
-                  <span key={ym} aria-disabled="true" className="flex items-center justify-between rounded-lg px-3 py-2.5 text-sm text-[var(--v2-muted)]">{monthLabel(ym)}<Lock className="h-4 w-4" aria-hidden="true" /></span>
-                ) : (
-                  <a key={ym} href={href({ month: ym, period: null })} className={cn("block rounded-lg px-3 py-2.5 text-sm no-underline hover:bg-[var(--v2-region-card)]", ym === selectedMonth ? "font-bold text-[var(--accent)]" : "text-[var(--v2-ink)]")}>{monthLabel(ym)}</a>
-                );
-              })}
-              {!isAccount && (
-                <div className="mt-2 border-t border-[var(--v2-border)] px-3 pt-3 pb-1">
-                  <p className="m-0 text-sm font-bold">{t("v2.lockMonthTitle")}</p>
-                  <LeadCtaButton source="network-v2-lock-month" label={t("v2.lockLeadCta")} variant="text" className="mt-1" />
-                </div>
-              )}
-            </div>
-          </details>
-          {categoryParam && (
-            <span className="order-4 flex w-full flex-wrap items-center gap-x-4 gap-y-1">
-              <span className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--accent)] px-4 text-sm font-bold text-white">
-                <Check className="h-4 w-4" aria-hidden="true" />
-                {t("v2.click.categorySelected", { category: categoryParam })}
-              </span>
-              <Link
-                href={`${href({ category: null })}#categories`}
-                className="inline-flex min-h-11 items-center text-sm font-bold text-[var(--accent)] no-underline hover:underline"
-              >
-                {t("v2.click.clearCategory")}
-              </Link>
-              <CopyLinkButton
-                href={href({})}
-                label={t("v2.click.copyLink")}
-                copiedLabel={t("v2.click.copied")}
-              />
-            </span>
-          )}
+          <div className="order-5 flex items-center gap-1 rounded-full border border-[var(--v2-control-border)] p-1 sm:order-none" role="group" aria-label={t("v2.timeframe")}>
+            {([3, 6, 12] as const).map((months) => {
+              const locked = !isAccount && months !== 3;
+              return locked ? (
+                <span key={months} aria-disabled="true" className="inline-flex h-9 items-center gap-1 rounded-full px-3 text-sm whitespace-nowrap text-[var(--v2-muted)]">
+                  {t("v2.tfMonths", { months })}<Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                </span>
+              ) : (
+                <a key={months} href={href({ tf: String(months), period: null })} aria-current={timeframe === months ? "true" : undefined} className={cn("inline-flex h-9 items-center rounded-full px-3 text-sm whitespace-nowrap no-underline", timeframe === months ? "bg-[var(--accent)] font-bold text-white" : "text-[var(--v2-ink)] hover:bg-[var(--v2-region-card)]")}>
+                  {t("v2.tfMonths", { months })}
+                </a>
+              );
+            })}
+          </div>
         </div>
       </div>
 
@@ -305,7 +254,7 @@ export async function NetworkExplorerV2({
             </div>
           </div>
 
-          {snapshot ? (
+          {points.length > 0 ? (
             <>
               <div className="mt-8 rounded-[24px] bg-[#f7f7f7] p-5 md:p-8">
               <div className="grid grid-cols-2 md:grid-cols-3">
@@ -321,7 +270,7 @@ export async function NetworkExplorerV2({
                         <Info className="h-4 w-4 shrink-0" aria-hidden="true" />
                       </span>
                       <span className="aw-num mt-2 block text-[28px] leading-none font-medium break-words text-[var(--accent)] md:text-[44px]">
-                        <AnimatedNumber value={snapshot.views} locale={locale} duration={600} />
+                        <AnimatedNumber value={totalReach} locale={locale} duration={600} />
                       </span>
                     </>
                   }
@@ -331,12 +280,12 @@ export async function NetworkExplorerV2({
                   <dl className="mt-4 space-y-2 text-sm">
                     <div className="flex items-baseline justify-between gap-4">
                       <dt className="text-[var(--v2-muted)]">{t("v2.click.exactValue")}</dt>
-                      <dd className="aw-num m-0 font-bold text-[var(--v2-ink)]">{formatInt(snapshot.views, locale)}</dd>
+                      <dd className="aw-num m-0 font-bold text-[var(--v2-ink)]">{formatInt(totalReach, locale)}</dd>
                     </div>
                     <div className="flex items-baseline justify-between gap-4">
                       <dt className="text-[var(--v2-muted)]">{t("v2.click.period")}</dt>
                       <dd className="aw-num m-0 font-bold text-[var(--v2-ink)]">
-                        {formatBeDate(snapshot.from, locale)} – {formatBeDate(snapshot.to, locale)}
+                        {formatBeDate(window.from, locale)} – {formatBeDate(window.to, locale)}
                       </dd>
                     </div>
                   </dl>
@@ -345,45 +294,37 @@ export async function NetworkExplorerV2({
                   </p>
                 </DataPopover>
                 <DataPopover
-                  title={t("v2.exAvgMonth")}
+                  title={t("v2.exAvgPerMonth")}
                   closeLabel={t("v2.click.close")}
                   wrapperClassName="min-w-0"
                   triggerClassName="block h-full w-full p-5 text-left transition-shadow hover:shadow-[inset_0_0_0_2px_var(--accent)] md:p-7"
                   trigger={
                     <>
                       <span className="flex items-center gap-1.5 text-sm text-[var(--v2-muted)]">
-                        {`${t("v2.exAvgMonth")} · ${scopeLabel}`}
+                        {`${t("v2.exAvgPerMonth")} · ${scopeLabel}`}
                         <Info className="h-4 w-4 shrink-0" aria-hidden="true" />
                       </span>
                       <span className="aw-num mt-2 block text-[28px] leading-none font-medium break-words md:text-[36px]">
-                        {isAccount ? (
-                          <>
-                            <AnimatedNumber value={snapshot.per_day} locale={locale} duration={600} delay={40} />
-                            <span className="text-base text-[var(--v2-muted)]"> {t("explorer.perDaySuffix")}</span>
-                          </>
-                        ) : (
-                          <AnimatedNumber value={snapshot.views} locale={locale} duration={600} delay={40} />
-                        )}
+                        <AnimatedNumber value={avgPerMonth} locale={locale} duration={600} delay={40} />
                       </span>
                     </>
                   }
                 >
-                  <h3 className="m-0 pr-10 text-lg font-bold text-[var(--v2-ink)]">{t("v2.exAvgMonth")}</h3>
+                  <h3 className="m-0 pr-10 text-lg font-bold text-[var(--v2-ink)]">{t("v2.exAvgPerMonth")}</h3>
                   <p className="mt-2 mb-0 text-sm leading-6 text-[var(--v2-muted)]">
-                    {isAccount ? t("v2.click.summaryAvgAccountDef") : t("v2.click.summaryAvgGuestDef")}
+                    {t("v2.click.summaryAvgGuestDef")}
                   </p>
                   <dl className="mt-4 space-y-2 text-sm">
                     <div className="flex items-baseline justify-between gap-4">
                       <dt className="text-[var(--v2-muted)]">{t("v2.click.exactValue")}</dt>
                       <dd className="aw-num m-0 font-bold text-[var(--v2-ink)]">
-                        {formatInt(isAccount ? snapshot.per_day : snapshot.views, locale)}
-                        {isAccount ? ` ${t("explorer.perDaySuffix")}` : ""}
+                        {formatInt(avgPerMonth, locale)}
                       </dd>
                     </div>
                     <div className="flex items-baseline justify-between gap-4">
                       <dt className="text-[var(--v2-muted)]">{t("v2.click.period")}</dt>
                       <dd className="aw-num m-0 font-bold text-[var(--v2-ink)]">
-                        {formatBeDate(snapshot.from, locale)} – {formatBeDate(snapshot.to, locale)}
+                        {formatBeDate(window.from, locale)} – {formatBeDate(window.to, locale)}
                       </dd>
                     </div>
                   </dl>
@@ -446,9 +387,9 @@ export async function NetworkExplorerV2({
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-x-4">
-                      {canDrillPinned && drillMonth && (
+                      {canDrillPinned && (
                         <Link
-                          href={`${href({ g: "week", month: drillMonth, period: null })}#trend`}
+                          href={`${href({ g: "week", period: null })}#trend`}
                           className="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-[var(--accent)] no-underline hover:underline"
                         >
                           {t("v2.click.trendDrill")}
@@ -479,7 +420,7 @@ export async function NetworkExplorerV2({
                 </div>
                 <div className="flex rounded-full bg-white p-1" role="group" aria-label={t("v2.exTrend")}>
                   {(["day", "week", "month"] as Granularity[]).map((g) => {
-                    const locked = !isAccount && g !== "month";
+                    const locked = (!isAccount && g !== "month") || (g === "day" && timeframe !== 3);
                     const active = granularity === g;
                     return locked ? (
                       <span key={g} aria-disabled="true" className="inline-flex h-9 items-center gap-1 rounded-full px-4 text-sm text-[var(--v2-muted)]">{t(`explorer.${g}`)}<Lock className="h-3.5 w-3.5" aria-hidden="true" /></span>
@@ -489,37 +430,38 @@ export async function NetworkExplorerV2({
                   })}
                 </div>
               </div>
-              <div className={isAccount ? "relative" : "relative ml-auto w-[29%]"}>
-              <TrendBars
-                ariaLabel={t("v2.exReach")}
-                max={chartMax}
-                bars={[
-                  ...(isAccount ? points : points.slice(-2)).map((point, pointIndex, visible) => {
-                    const drill =
-                      isAccount &&
-                      granularity === "month" &&
-                      monthOptions.includes(point.period.slice(0, 7));
-                    return {
-                      period: point.period,
-                      label: periodLabel(point.period),
-                      title: `${periodLabel(point.period)} · ${formatInt(point.value, locale)}`,
-                      value: point.value,
-                      tone: pointIndex === visible.length - 1 ? ("latest" as const) : ("earlier" as const),
-                      selected: pinnedPoint?.period === point.period,
-                      ariaLabel: t("v2.click.trendBarAria", {
-                        period: periodLabel(point.period),
-                        value: formatInt(point.value, locale),
-                      }),
-                      href: drill
-                        ? `${href({ g: "week", month: point.period.slice(0, 7), period: null })}#trend`
-                        : `${href({
-                            period: pinnedPoint?.period === point.period ? null : point.period,
-                          })}#trend`,
-                    };
-                  }),
-                ]}
-              />
-              </div>
+              {granularity === "day" ? (
+                <TrendLine
+                  ariaLabel={t("v2.exReach")}
+                  max={chartMax}
+                  points={points.map((point) => ({
+                    period: point.period,
+                    label: periodLabel(point.period),
+                    title: `${periodLabel(point.period)} · ${formatInt(point.value, locale)}`,
+                    value: point.value,
+                    selected: pinnedPoint?.period === point.period,
+                    href: `${href({ period: pinnedPoint?.period === point.period ? null : point.period })}#trend`,
+                  }))}
+                />
+              ) : (
+                <TrendBars
+                  ariaLabel={t("v2.exReach")}
+                  max={chartMax}
+                  bars={points.map((point, pointIndex, visible) => ({
+                    period: point.period,
+                    label: periodLabel(point.period),
+                    title: `${periodLabel(point.period)} · ${formatInt(point.value, locale)}`,
+                    value: point.value,
+                    tone: pointIndex === visible.length - 1 ? ("latest" as const) : ("earlier" as const),
+                    selected: pinnedPoint?.period === point.period,
+                    ariaLabel: t("v2.click.trendBarAria", {
+                      period: periodLabel(point.period),
+                      value: formatInt(point.value, locale),
+                    }),
+                    href: `${href({ period: pinnedPoint?.period === point.period ? null : point.period })}#trend`,
+                  }))}
+                />
+              )}
               {isAccount ? (
                 <div className="aw-num mt-2 flex justify-between text-xs text-[var(--v2-muted)]">
                   <span>{chartPoints[0] ? periodLabel(chartPoints[0].period) : ""}</span>
@@ -528,16 +470,13 @@ export async function NetworkExplorerV2({
                 </div>
               ) : (
                 <TrendTimeline
-                  lockedLabels={[...monthOptions.slice(2)].reverse().map((ym) => monthLabel(ym))}
-                  allowedLabels={points.slice(-2).map((point) => monthLabel(point.period.slice(0, 7)))}
+                  lockedLabels={[t("v2.tfMonths", { months: 12 }), t("v2.tfMonths", { months: 6 })]}
+                  allowedLabels={points.map((point) => monthLabel(point.period.slice(0, 7)))}
                   ariaLabel={t("v2.click.trendBlurredAria")}
-                  leadSource={leadSource("network-v2-lock-trend", {
-                    scope: scopeLabel,
-                    category: categoryParam,
-                  })}
+                  leadSource={leadSource("network-v2-lock-trend", { scope: scopeLabel })}
                 />
               )}
-              {!isAccount && <p className="mt-3 mb-0 text-sm text-[var(--v2-muted)]">{t("v2.lockTrendCaption")}</p>}
+              {!isAccount && <p className="mt-3 mb-0 text-sm text-[var(--v2-muted)]">{t("v2.lockTimeframeCaption")}</p>}
               {points.length === 0 && <p className="mt-3 mb-0 text-sm text-[var(--v2-muted)]">{t("v2.monthNoData")}</p>}
               {lift != null && Math.abs(lift) >= 1 && (
                 <p className="mt-4 mb-0 font-bold">
@@ -558,7 +497,7 @@ export async function NetworkExplorerV2({
           {heading2(t("v2.exCatA"), t("v2.exCatB"))}
           {places && (
             <p className="mt-2 mb-0 text-sm text-[var(--v2-muted)]">
-              {t("v2.exCatSub")} · {categoryScopeLabel} · {monthLabel(selectedMonth)} ·{" "}
+              {t("v2.exCatSub")} · {categoryScopeLabel} ·{" "}
               {formatBeDate(places.date, locale)}
             </p>
           )}
@@ -566,20 +505,18 @@ export async function NetworkExplorerV2({
             <>
               <FlipList className="mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {scopedCategories.slice(0, 6).map((cat, index) => {
-                  const selected = categoryParam === cat.category;
                   const image = categoryImage(cat.category);
+                  const share = classifiedScoped > 0 ? (cat.scoped / classifiedScoped) * 100 : 0;
                   return (
-                    <Link
+                    <DataPopover
                       key={cat.category}
-                      data-flip-key={cat.category}
-                      href={`${href({ category: selected ? null : cat.category })}#categories`}
-                      aria-current={selected ? "true" : undefined}
-                      aria-label={t("v2.click.categoryCardAria", { category: cat.category })}
-                      className={cn(
-                        "relative isolate flex flex-col overflow-hidden rounded-[24px] border border-[var(--v2-border)] bg-white text-[var(--v2-ink)] no-underline transition-[colors,box-shadow] duration-500 hover:shadow-[inset_0_0_0_2px_var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]",
-                        selected && "shadow-[inset_0_0_0_3px_var(--accent)]"
-                      )}
-                    >
+                      dataFlipKey={cat.category}
+                      title={cat.category}
+                      closeLabel={t("v2.click.close")}
+                      ariaLabel={t("v2.click.categoryCardAria", { category: cat.category })}
+                      wrapperClassName="relative isolate min-w-0"
+                      triggerClassName="relative flex h-full w-full flex-col overflow-hidden rounded-[24px] border border-[var(--v2-border)] bg-white text-left text-[var(--v2-ink)] transition-shadow duration-500 hover:shadow-[inset_0_0_0_2px_var(--accent)]"
+                      trigger={<>
                       {image && (
                         <>
                           {/* eslint-disable-next-line @next/next/no-img-element -- decorative category photo */}
@@ -590,12 +527,7 @@ export async function NetworkExplorerV2({
                         </>
                       )}
                       <p className={cn("m-0 flex items-start justify-between gap-2 text-lg leading-6 font-medium", image ? "absolute top-24 right-5 left-5 text-white" : "px-5 pt-5")}>
-                        {cat.category}
-                        {selected && (
-                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--v2-ink)] text-white">
-                            <Check className="h-4 w-4" aria-hidden="true" />
-                          </span>
-                        )}
+{cat.category}
                       </p>
                       <div className="flex flex-1 flex-col px-5 py-5">
                         <p className="aw-num m-0 text-[36px] leading-none font-medium text-[var(--accent)]">
@@ -614,11 +546,34 @@ export async function NetworkExplorerV2({
                           <span className="text-lg font-bold"><AnimatedNumber value={cat.scoped} locale={locale} delay={index * 35} /></span>
                         </p>
                         <span className="mt-4 flex items-center justify-between rounded-full border border-[var(--v2-border)] px-4 py-2.5 text-sm font-medium text-[var(--accent)]">
-                          {t("v2.exCatViewPartners")}
-                          {!isAccount && <Lock className="h-4 w-4" aria-hidden="true" />}
+                          {t("v2.categoryInfo")}
+                          <Info className="h-4 w-4" aria-hidden="true" />
                         </span>
                       </div>
-                    </Link>
+                      </>}
+                    >
+                      <h3 className="m-0 pr-10 text-lg font-bold text-[var(--v2-ink)]">{cat.category}</h3>
+                      <p className="mt-1 mb-0 text-sm text-[var(--v2-muted)]">{scopeLabel} · {timeframeLabel}</p>
+                      <dl className="mt-4 space-y-2 text-sm">
+                        <div className="flex items-baseline justify-between gap-4">
+                          <dt className="text-[var(--v2-muted)]">{t("common.places")}</dt>
+                          <dd className="aw-num m-0 font-bold text-[var(--v2-ink)]">{formatInt(cat.scoped, locale)}</dd>
+                        </div>
+                        <div className="flex items-baseline justify-between gap-4">
+                          <dt className="text-[var(--v2-muted)]">{t("v2.exShareOfPlaces")}</dt>
+                          <dd className="aw-num m-0 font-bold text-[var(--v2-ink)]">{formatPct(share, locale)}</dd>
+                        </div>
+                        {REGION_CODES.map((code) => (
+                          <div key={code} className="flex items-baseline justify-between gap-4">
+                            <dt className="text-[var(--v2-muted)]">{regionLabel(code)}</dt>
+                            <dd className="aw-num m-0 font-bold text-[var(--v2-ink)]">{formatInt(cat.byMien[code], locale)}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                      <div className="mt-4">
+                        <LeadCtaButton source={leadSource("network-v2-category", { category: cat.category, scope: scopeLabel, timeframe: `${timeframe}m` })} label={t("v2.exCatCtaButton")} />
+                      </div>
+                    </DataPopover>
                   );
                 })}
               </FlipList>
@@ -635,123 +590,14 @@ export async function NetworkExplorerV2({
                   unclassified: formatInt(unclassifiedScoped, locale),
                 })}
               </p>
-              {categoryParam && (
-                <p className="mt-1 mb-0 text-sm text-[var(--v2-muted)]">
-                  {t("v2.categoryDistributionNote")}
-                </p>
-              )}
             </>
           ) : (
             <div className="mt-6">{empty}</div>
           )}
         </div></Reveal>
 
-        {/* Partners + matrix */}
+        {/* Region matrix (partner data removed per tran 2026-12-18) */}
         <Reveal className="mt-16"><div>
-          <div id="partners" className="min-w-0 scroll-mt-40">
-            {heading2(t("v2.exPartnersA"), t("v2.exPartnersB"))}
-            <p className="mt-2 mb-0 text-sm text-[var(--v2-muted)]">
-              {t("v2.exPartnersSub")} · {fullScopeLabel}
-              {categoryParam &&
-                ` · ${t("v2.click.partnersFiltered", {
-                  count: visiblePartners.length,
-                  category: categoryParam,
-                })}`}
-            </p>
-            {partners.length > 0 ? (
-                <FlipList as="ol" className="mt-6 grid list-none grid-cols-2 gap-3 p-0 md:grid-cols-3 xl:grid-cols-5">
-                  {visiblePartners.slice(0, 10).map((partner) => {
-                    const logo = partnerLogos.get(normalizeBrandName(partner.workspace_name));
-                    return (
-                      <li
-                        key={partner.workspace_id}
-                        data-flip-key={partner.workspace_id}
-                        className="min-w-0 rounded-[20px] bg-[#f7f7f7] p-5"
-                      >
-                        <PartnerPanel
-                          name={partner.workspace_name}
-                          subtitle={partner.business_category}
-                          logoUrl={logo}
-                          defaultOpen={partnerId === partner.workspace_id}
-                          ariaLabel={t("v2.click.partnerAria", { name: partner.workspace_name })}
-                          closeLabel={t("v2.click.close")}
-                          copyHref={`${href({ partner: String(partner.workspace_id) })}#partners`}
-                          copyLabel={t("v2.click.copyLink")}
-                          copiedLabel={t("v2.click.copied")}
-                          leadSource={leadSource("network-v2-partner", {
-                            partner_id: partner.workspace_id,
-                            partner: partner.workspace_name,
-                            category: partner.business_category,
-                            scope: scopeLabel,
-                            region: region ?? undefined,
-                            province: provinceCode ?? undefined,
-                          })}
-                          leadLabel={
-                            partner.business_category
-                              ? t("v2.click.partnerLeadCategory", { category: partner.business_category })
-                              : t("v2.click.partnerLead")
-                          }
-                          stats={[
-                            { label: t("common.reach"), value: formatInt(partner.views, locale) },
-                            { label: t("common.places"), value: formatInt(partner.places, locale) },
-                            { label: t("v2.click.rankInScope"), value: `#${partner.rank}` },
-                            {
-                              label: t("v2.click.shareInScope"),
-                              value:
-                                partnersViewsTotal > 0
-                                  ? formatPct((partner.views / partnersViewsTotal) * 100, locale)
-                                  : "—",
-                            },
-                            {
-                              label: t("v2.click.avgPerPlace"),
-                              value:
-                                partner.places > 0
-                                  ? formatInt(partner.views / partner.places, locale)
-                                  : "—",
-                            },
-                            ...(partner.workspace_class
-                              ? [{ label: t("v2.click.workspaceClass"), value: partner.workspace_class }]
-                              : []),
-                          ]}
-                          triggerClassName="flex h-full w-full flex-col items-stretch gap-1 text-left"
-                          trigger={
-                            <>
-                              <span className="aw-num text-sm text-[var(--v2-muted)]">{String(partner.rank).padStart(2, "0")}</span>
-                              {logo && (
-                                // eslint-disable-next-line @next/next/no-img-element -- Strapi media logo, host from env
-                                <img src={logo} alt="" className="mt-2 h-8 w-24 object-contain object-left" loading="lazy" />
-                              )}
-                              <span className="mt-3 block truncate font-medium">{partner.workspace_name}</span>
-                              <span className="block truncate text-sm text-[var(--v2-muted)]">{partner.business_category ?? "—"}</span>
-                              <span className="aw-num mt-4 block text-[26px] leading-none font-medium text-[var(--accent)]">
-                                <AnimatedNumber value={partner.views} locale={locale} />
-                              </span>
-                              <span className="mt-1 block text-sm text-[var(--v2-muted)]">{t("common.reach")} · <AnimatedNumber value={partner.places} locale={locale} /> {t("common.places")}</span>
-                              <span aria-hidden="true" className="mt-3 block h-1 overflow-hidden rounded-full bg-[var(--v2-border)]">
-                                <span className="block h-full rounded-full bg-[var(--accent)] transition-[width] duration-500" style={{ width: `${partnerMax > 0 ? Math.min(100, (partner.views / partnerMax) * 100) : 0}%` }} />
-                              </span>
-                            </>
-                          }
-                        />
-                      </li>
-                    );
-                  })}
-                </FlipList>
-            ) : categoryParam ? (
-              <div className="mt-6 rounded-[20px] bg-[var(--v2-region-card)] px-5 py-6">
-                <p className="m-0 font-bold">{t("v2.click.partnersEmptyCategory")}</p>
-                <Link
-                  href={`${href({ category: null })}#partners`}
-                  className="mt-2 inline-flex min-h-11 items-center text-sm font-bold text-[var(--accent)] no-underline hover:underline"
-                >
-                  {t("v2.click.clearCategory")}
-                </Link>
-              </div>
-            ) : (
-              <div className="mt-6">{empty}</div>
-            )}
-          </div>
-
           <div id="matrix" className="mt-16 min-w-0 scroll-mt-40">
             {heading2(t("v2.exMatrixA"), t("v2.exMatrixB"))}
             {matrixData && (
@@ -760,10 +606,9 @@ export async function NetworkExplorerV2({
                 {t("v2.matrixCaption", { date: formatBeDate(matrixData.date, locale) })}
               </p>
             )}
-            {(region || provinceCode || categoryParam) && (
+            {(region || provinceCode) && (
               <p className="mt-1 mb-0 text-sm text-[var(--v2-muted)]">{t("v2.matrixException")}</p>
             )}
-            <p className="mt-1 mb-0 text-sm font-bold text-[var(--accent)]">{t("v2.click.matrixHint")}</p>
             {matrixCategories.length > 0 ? (
               <div className="mt-6 overflow-x-auto rounded-[24px] bg-[#f7f7f7] p-5 md:p-8">
                 <table className="w-full min-w-[440px] border-separate border-spacing-1 text-sm">
@@ -772,20 +617,9 @@ export async function NetworkExplorerV2({
                       <th className="py-1 pr-2 font-bold">{t("common.category")}</th>
                       {REGION_CODES.map((code) => (
                         <th key={code} className="px-1 py-1 text-right font-bold">
-                          <Link
-                            href={`${href({
-                              region: region === code ? null : code,
-                              province: null,
-                            })}#matrix`}
-                            aria-current={region === code ? "true" : undefined}
-                            aria-label={t("v2.click.matrixRegionAria", { region: regionLabel(code) })}
-                            className={cn(
-                              "inline-flex min-h-11 items-center rounded-lg px-2 no-underline hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]",
-                              region === code ? "text-[var(--accent)] underline" : "text-[var(--v2-muted)]"
-                            )}
-                          >
+                          <span className={cn("inline-flex min-h-11 items-center rounded-lg px-2", region === code ? "text-[var(--accent)] underline" : "text-[var(--v2-muted)]")}>
                             {regionLabel(code)}
-                          </Link>
+                          </span>
                         </th>
                       ))}
                       <th className="py-1 pl-2 text-right font-bold">{t("explorer.matrixTotal")}</th>
@@ -793,34 +627,17 @@ export async function NetworkExplorerV2({
                   </thead>
                   <tbody>
                     {matrixCategories.map((cat) => {
-                      const rowSelected = categoryParam === cat.category;
                       return (
-                        <tr key={cat.category} className={rowSelected ? "bg-[var(--v2-region-card)]" : undefined}>
+                        <tr key={cat.category}>
                           <td className="max-w-[180px] py-1 pr-2 font-bold">
-                            <Link
-                              href={`${href({ category: rowSelected ? null : cat.category })}#matrix`}
-                              aria-current={rowSelected ? "true" : undefined}
-                              aria-label={t("v2.click.matrixCategoryAria", { category: cat.category })}
-                              className={cn(
-                                "inline-flex min-h-11 items-center rounded-lg px-1 no-underline hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]",
-                                rowSelected ? "text-[var(--accent)] underline" : "text-[var(--v2-ink)]"
-                              )}
-                            >
-                              {cat.category}
-                            </Link>
+                            <span className="inline-flex min-h-11 items-center rounded-lg px-1 text-[var(--v2-ink)]">{cat.category}</span>
                           </td>
                           {REGION_CODES.map((code) => {
-                            const cellSelected = rowSelected && region === code;
+                            const cellSelected = region === code;
                             const share = matrixShare(cat, code);
                             return (
                               <td key={code} className="p-0">
-                                <Link
-                                  href={`${href({
-                                    region: cellSelected ? null : code,
-                                    province: null,
-                                    category: cellSelected ? null : cat.category,
-                                  })}#matrix`}
-                                  aria-current={cellSelected ? "true" : undefined}
+                                <div
                                   aria-label={t("v2.click.matrixCellAria", {
                                     category: cat.category,
                                     region: regionLabel(code),
@@ -841,7 +658,7 @@ export async function NetworkExplorerV2({
                                   <span className="text-[11px] leading-4 font-medium opacity-85">
                                     {formatInt(cat.byMien[code], locale)}
                                   </span>
-                                </Link>
+                                </div>
                               </td>
                             );
                           })}
@@ -894,7 +711,7 @@ export async function NetworkExplorerV2({
             <h2 className="mt-3 mb-0 max-w-2xl text-[32px] leading-tight font-medium tracking-tight md:text-[44px]">{t("v2.exCtaTitle")}</h2>
             <p className="mt-3 mb-0 max-w-xl text-base text-white/85">{t("v2.exCtaSub")}</p>
             <div className="mt-6">
-              <LeadCtaButton source={leadSource("network-v2-explorer", { scope: fullScopeLabel, region: region ?? undefined, province: provinceCode ?? undefined, category: categoryParam, month: selectedMonth })} label={t("v2.ctaLead")} variant="light" />
+              <LeadCtaButton source={leadSource("network-v2-explorer", { scope: fullScopeLabel, region: region ?? undefined, province: provinceCode ?? undefined, timeframe: `${timeframe}m` })} label={t("v2.ctaLead")} variant="light" />
             </div>
           </div>
         </div></Reveal>

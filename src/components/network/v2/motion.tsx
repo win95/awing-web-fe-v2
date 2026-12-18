@@ -578,3 +578,51 @@ export function MotionScope({ children }: { children: React.ReactNode }) {
     </div>
   );
 }
+
+/** Daily line chart (Explorer 3-month frame, account): polyline + area, pin on click. */
+export function TrendLine({
+  points,
+  max,
+  ariaLabel,
+}: {
+  points: { period: string; label: string; title: string; value: number; href?: string; selected?: boolean }[];
+  max: number;
+  ariaLabel: string;
+}) {
+  const reduced = useReducedMotion();
+  const [drawn, setDrawn] = useState(false);
+  useIsoLayoutEffect(() => {
+    if (reduced) { setDrawn(true); return; }
+    const raf = requestAnimationFrame(() => requestAnimationFrame(() => setDrawn(true)));
+    return () => cancelAnimationFrame(raf);
+  }, [reduced]);
+  const W = 1000, H = 256, PAD = 8;
+  const coords = points.map((p, i) => [
+    PAD + (points.length > 1 ? (i / (points.length - 1)) * (W - PAD * 2) : W / 2),
+    H - PAD - (max > 0 ? (p.value / max) * (H - PAD * 2) : 0),
+  ] as const);
+  const line = coords.map(([x, y]) => `${x},${y}`).join(" ");
+  const area = coords.length ? `${PAD},${H - PAD} ${line} ${W - PAD},${H - PAD}` : "";
+  return (
+    <div className="relative mt-4 h-64 border-b border-[var(--v2-border)] bg-[repeating-linear-gradient(to_top,transparent_0,transparent_calc(25%-1px),var(--v2-border)_calc(25%-1px),var(--v2-border)_25%)]" role="group" aria-label={ariaLabel}>
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden="true">
+        <polygon points={area} fill="var(--accent)" opacity={drawn ? 0.12 : 0} style={{ transition: reduced ? "none" : `opacity 600ms ${EASE}` }} />
+        <polyline points={line} fill="none" stroke="var(--accent)" strokeWidth="2.5" vectorEffect="non-scaling-stroke"
+          style={{ clipPath: drawn ? "inset(0 0 0 0)" : "inset(0 100% 0 0)", transition: reduced ? "none" : `clip-path 600ms ${EASE}` }} />
+      </svg>
+      {points.map((p, i) => {
+        const [x, y] = coords[i];
+        const dot = (
+          <span className={cn("block rounded-full border-2 border-white bg-[var(--accent)]", p.selected ? "h-3.5 w-3.5" : "h-2 w-2 opacity-0 group-hover:opacity-100")} />
+        );
+        const style = { left: `${(x / W) * 100}%`, top: `${(y / H) * 100}%` } as React.CSSProperties;
+        return p.href ? (
+          <a key={`${p.period}-${i}`} href={p.href} title={p.title} aria-label={p.title}
+            className="group absolute flex h-11 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center focus-visible:outline-2 focus-visible:outline-[var(--accent)]" style={style}>{dot}</a>
+        ) : (
+          <span key={`${p.period}-${i}`} title={p.title} className="group absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center" style={style}>{dot}</span>
+        );
+      })}
+    </div>
+  );
+}

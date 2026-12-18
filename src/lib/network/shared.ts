@@ -383,3 +383,16 @@ export function weekendLiftPct(points: TimeseriesPoint[]): number | null {
   if (base <= 0) return null;
   return ((avg(weekend) - base) / base) * 100;
 }
+
+// Explorer large timeframe (months); guest locked to 3, account 3/6/12.
+export type TimeframeMonths = 3 | 6 | 12;
+export function parseTimeframe(value: string | string[] | undefined, isAccount: boolean): TimeframeMonths {
+  if (!isAccount) return 3;
+  return value === "6" ? 6 : value === "12" ? 12 : 3;
+}
+// Calendar window [from,to] covering the last N months incl. current month.
+export function timeframeWindow(months: TimeframeMonths, now = new Date()): { from: string; to: string } {
+  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (months - 1), 1));
+  const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0));
+  return { from: start.toISOString().slice(0, 10), to: end.toISOString().slice(0, 10) };
+}

@@ -278,7 +278,7 @@
       "kpiCtaTitle": "Từ quy mô đến cơ hội tiếp cận",
       "kpiCtaSub": "Hiểu sự thay đổi của mạng lưới và lựa chọn thời điểm phù hợp cho chiến dịch.",
       "kpiCtaLink": "Trao đổi với AWING",
-      "brandsTitleA": "Thương hiệu theo",
+      "brandsTitleA": "Top thương hiệu theo",
       "brandsTitleB": "nhóm địa điểm",
       "brandsCount": "Thương hiệu · {groups} nhóm",
       "brandsInGroup": "thương hiệu",
@@ -424,7 +424,12 @@
       "matrixCaption": "3 miền · top 6 nhóm · {date}",
       "matrixException": "Ma trận luôn so sánh cả 3 miền theo tháng đã chọn; không lọc theo miền/tỉnh/nhóm đang chọn.",
       "categoryDistributionNote": "Phân bố hiển thị mọi nhóm trong phạm vi đang chọn; nhóm đang lọc được đánh dấu.",
-      "rankInRegionNote": "hạng trong miền"
+      "rankInRegionNote": "hạng trong miền",
+      "timeframe": "Khung thời gian",
+      "tfMonths": "{months} tháng",
+      "lockTimeframeCaption": "Khách xem 3 tháng gần nhất · Khung 6/12 tháng trên trục thời gian cần đăng nhập.",
+      "exAvgPerMonth": "Trung bình/tháng",
+      "categoryInfo": "Thông tin nhóm"
     }
   },
   "login": {
