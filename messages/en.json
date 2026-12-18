@@ -429,7 +429,15 @@
       "tfMonths": "{months} months",
       "lockTimeframeCaption": "Guests see the latest 3 months · 6/12-month frames on the timeline need sign-in.",
       "exAvgPerMonth": "Average/month",
-      "categoryInfo": "Group info"
+      "categoryInfo": "Group info",
+      "categoryGroups": {
+        "cafe-restaurant": "Coffee & restaurants",
+        "supermarket": "Supermarkets",
+        "convenience": "Convenience stores",
+        "mall-entertainment": "Malls & entertainment",
+        "healthcare": "Healthcare",
+        "transport": "Transport"
+      }
     }
   },
   "login": {

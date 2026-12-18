@@ -1,7 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { ArrowUpRight, Eye, Info, Sparkles } from "lucide-react";
+import { ArrowUpRight, Compass, Eye, Info, Sparkles } from "lucide-react";
 import { Section } from "@/components/ui/Section";
 import { LeadCtaButton } from "@/components/lead/v2/LeadDialogV2";
 import { CopyLinkButton, DataPopover, PartnerPanel } from "./interactions";
@@ -17,6 +17,8 @@ import {
   aggregateCategories,
   aggregateRegions,
   applyFilterPatch,
+  CATEGORY_GROUPS,
+  categoryGroupOf,
   filterHref,
   formatBeDate,
   formatInt,
@@ -116,7 +118,8 @@ export async function NetworkOverviewV2({
       : region
         ? regionLabel(region)
         : t("common.nationwide");
-  const categoryScopeLabel = categoryParam ? `${scopeLabel} · ${categoryParam}` : scopeLabel;
+  const categoryGroupLabel = categoryGroupOf(categoryParam) ? t(`v2.categoryGroups.${categoryGroupOf(categoryParam)}`) : categoryParam;
+  const categoryScopeLabel = categoryParam ? `${scopeLabel} · ${categoryGroupLabel}` : scopeLabel;
   const fullScopeLabel = monthParam
     ? `${categoryScopeLabel} · ${monthLabel(monthParam)}`
     : categoryScopeLabel;
@@ -144,18 +147,28 @@ export async function NetworkOverviewV2({
   // Category pills come from the places distribution (province/month scoped,
   // region sliced), never from the already category-filtered partner list.
   const categoryData = places ? aggregateCategories(places.rows) : null;
-  const brandCategories = (categoryData?.categories ?? [])
-    .map((cat) => ({ category: cat.category, scoped: region ? cat.byMien[region] : cat.places }))
-    .filter((cat) => cat.scoped > 0)
-    .sort((a, b) => b.scoped - a.scoped)
-    .map((cat) => cat.category);
+  // Pills are the 6 Figma location groups in Figma order; BE expands the
+  // group code to raw ACM categories when filtering partners/top.
+  const scopedByRaw = new Map(
+    (categoryData?.categories ?? []).map((cat) => [
+      cat.category,
+      region ? cat.byMien[region] : cat.places,
+    ]),
+  );
+  const brandCategories = CATEGORY_GROUPS.filter((g) =>
+    g.categories.some((c) => (scopedByRaw.get(c) ?? 0) > 0),
+  ).map((g) => g.code as string);
   const deepLinkPartner = partnerId ? partners.find((x) => x.workspace_id === partnerId) : undefined;
   const activeBrand =
-    categoryParam ?? deepLinkPartner?.business_category ?? brandCategories[0] ?? null;
+    categoryGroupOf(categoryParam) ??
+    categoryGroupOf(deepLinkPartner?.business_category) ??
+    brandCategories[0] ??
+    null;
   const pillCategories =
     activeBrand && !brandCategories.includes(activeBrand)
       ? [activeBrand, ...brandCategories]
       : brandCategories;
+  const activeBrandLabel = activeBrand ? t(`v2.categoryGroups.${activeBrand}`) : null;
   // Brand grid is BE-scoped to the active category (default pill included).
   const brandPartnersTop =
     activeBrand && activeBrand !== categoryParam
@@ -309,7 +322,7 @@ export async function NetworkOverviewV2({
                 </div>
                 <p className="mt-2 mb-0 text-sm text-[var(--v2-muted)]">
                   {t("v2.regionsShare")}
-                  {categoryParam ? ` · ${categoryParam}` : ""}
+                  {categoryParam ? ` · ${categoryGroupLabel}` : ""}
                   {monthParam ? ` · ${monthLabel(monthParam)}` : ""}
                 </p>
               </div>
@@ -486,7 +499,7 @@ export async function NetworkOverviewV2({
                   href={`${href({ category: category === categoryParam ? null : category })}#brands`}
                   active={category === activeBrand}
                 >
-                  {category}
+                  {t(`v2.categoryGroups.${category}`)}
                 </V2Pill>
               ))}
             </SlideIndicator>
@@ -518,7 +531,7 @@ export async function NetworkOverviewV2({
               )}
               <div className="relative flex flex-wrap items-end justify-between gap-4">
                 <h3 className="m-0 text-[34px] leading-tight font-medium md:text-[52px]">
-                  <Crossfade changeKey={activeBrand ?? ""}>{activeBrand}</Crossfade>
+                  <Crossfade changeKey={activeBrand ?? ""}>{activeBrandLabel}</Crossfade>
                 </h3>
                 <p className="m-0 text-right">
                   <span className="aw-num block text-[44px] leading-none font-medium"><AnimatedNumber value={brandPartners.length} locale={locale} /></span>
@@ -539,7 +552,7 @@ export async function NetworkOverviewV2({
                     defaultOpen={partnerId === partner.workspace_id}
                     ariaLabel={t("v2.click.partnerAria", { name: partner.workspace_name })}
                     closeLabel={t("v2.click.close")}
-                    copyHref={`${href({ category: partner.business_category, partner: String(partner.workspace_id) })}#brands`}
+                    copyHref={`${href({ category: categoryGroupOf(partner.business_category), partner: String(partner.workspace_id) })}#brands`}
                     copyLabel={t("v2.click.copyLink")}
                     copiedLabel={t("v2.click.copied")}
 explorerHref={explorerHref()}
@@ -833,7 +846,7 @@ explorerHref={explorerHref()}
                     <span className="aw-num hidden text-sm text-[var(--v2-muted)] sm:inline">
                       <AnimatedNumber value={province.views} format="compact" locale={locale} />
                     </span>
-                    <Segments value={province.views} max={top10Max} rank={index + 1} />
+                    <Segments value={province.views} max={top10Max} />
                   </Link>
                   <DataPopover
                     title={provinceLabel(province.province_name, locale)}
@@ -887,9 +900,9 @@ explorerHref={explorerHref()}
                     aria-label={t("v2.mapExploreProvince", {
                       province: provinceLabel(province.province_name, locale),
                     })}
-                    className="flex h-11 w-6 shrink-0 items-center justify-center text-[var(--accent)] no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--accent)] no-underline hover:bg-[var(--v2-region-card)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
                   >
-                    <ArrowUpRight className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
+                    <Compass className="h-5 w-5" aria-hidden="true" />
                   </Link>
                 </li>
               ))}

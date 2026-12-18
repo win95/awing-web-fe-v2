@@ -429,7 +429,15 @@
       "tfMonths": "{months} tháng",
       "lockTimeframeCaption": "Khách xem 3 tháng gần nhất · Khung 6/12 tháng trên trục thời gian cần đăng nhập.",
       "exAvgPerMonth": "Trung bình/tháng",
-      "categoryInfo": "Thông tin nhóm"
+      "categoryInfo": "Thông tin nhóm",
+      "categoryGroups": {
+        "cafe-restaurant": "Cà phê & nhà hàng",
+        "supermarket": "Siêu thị",
+        "convenience": "Cửa hàng tiện lợi",
+        "mall-entertainment": "TTTM & giải trí",
+        "healthcare": "Y tế",
+        "transport": "Giao thông"
+      }
     }
   },
   "login": {

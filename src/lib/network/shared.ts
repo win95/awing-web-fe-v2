@@ -396,3 +396,22 @@ export function timeframeWindow(months: TimeframeMonths, now = new Date()): { fr
   const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0));
   return { from: start.toISOString().slice(0, 10), to: end.toISOString().slice(0, 10) };
 }
+
+// Figma Website 2.0 location groups (pill order) -> raw ACM categories.
+// BE accepts the group code as ?category= and expands it server-side.
+export const CATEGORY_GROUPS = [
+  { code: "cafe-restaurant", categories: ["Coffee - Beverage Chains", "Restaurant", "Coffee - Beverage Chains, Restaurant"] },
+  { code: "supermarket", categories: ["Supermarket/Mart"] },
+  { code: "convenience", categories: ["Convenience Store"] },
+  { code: "mall-entertainment", categories: ["Mall", "Cinema", "Entertainment Venue", "Event Venues"] },
+  { code: "healthcare", categories: ["Hospital"] },
+  { code: "transport", categories: ["Public Transportation", "Airport", "Service Area"] },
+] as const;
+
+export function categoryGroupOf(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const group = CATEGORY_GROUPS.find(
+    (g) => g.code === value || (g.categories as readonly string[]).includes(value),
+  );
+  return group?.code ?? null;
+}

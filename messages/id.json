@@ -429,7 +429,15 @@
       "tfMonths": "{months} bulan",
       "lockTimeframeCaption": "Tamu melihat 3 bulan terakhir · Rentang 6/12 bulan pada linimasa perlu masuk.",
       "exAvgPerMonth": "Rata-rata/bulan",
-      "categoryInfo": "Info grup"
+      "categoryInfo": "Info grup",
+      "categoryGroups": {
+        "cafe-restaurant": "Kopi & restoran",
+        "supermarket": "Supermarket",
+        "convenience": "Toko serba ada",
+        "mall-entertainment": "Mal & hiburan",
+        "healthcare": "Kesehatan",
+        "transport": "Transportasi"
+      }
     }
   },
   "login": {
