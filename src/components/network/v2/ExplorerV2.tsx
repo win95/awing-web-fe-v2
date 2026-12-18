@@ -16,6 +16,7 @@ import {
 } from "@/lib/network/server";
 import {
   aggregateCategories,
+  CATEGORY_GROUPS,
   applyFilterPatch,
   filterHref,
   formatBeDate,
@@ -105,9 +106,9 @@ export async function NetworkExplorerV2({
   const periodParam = parsePeriod(query.period);
 
   const href = (
-    patch: Partial<Record<"region" | "province" | "g" | "tf" | "period", string | null>>
+    patch: Partial<Record<"region" | "province" | "g" | "tf" | "period" | "mv", string | null>>
   ) => {
-    const { g, tf, period, ...filterPatch } = patch;
+    const { g, tf, period, mv, ...filterPatch } = patch;
     const next = applyFilterPatch(effFilter, filterPatch as Partial<NetworkFilter>);
     const nextTf = tf === undefined ? timeframe : Number(tf);
     const nextG = g === undefined ? granularity : g;
@@ -115,6 +116,7 @@ export async function NetworkExplorerV2({
       tf: nextTf && nextTf !== 3 ? String(nextTf) : null,
       g: nextG && nextG !== "month" ? nextG : null,
       period: period === undefined ? periodParam : period,
+      mv: mv === undefined ? (query.mv === "count" ? "count" : null) : mv,
     });
   };
 
@@ -146,12 +148,30 @@ export async function NetworkExplorerV2({
         .reduce((sum, row) => sum + (region || row.mien ? row.places : 0), 0)
     : 0;
   const matrixData = placesMatrix ?? places;
-  const matrixCategories =
-    (matrixData ? aggregateCategories(matrixData.rows) : null)?.categories.slice(0, 6) ?? [];
+  // Matrix rows are the 6 Figma location groups (image order), aggregated
+  // from raw ACM categories; toggle share % vs absolute place count.
+  const matrixView = query.mv === "count" ? "count" : "share";
+  const matrixRaw = matrixData ? aggregateCategories(matrixData.rows).categories : [];
+  const matrixOrder = ["supermarket", "cafe-restaurant", "convenience", "mall-entertainment", "healthcare", "transport"];
+  const matrixCategories = matrixOrder
+    .map((code) => CATEGORY_GROUPS.find((g) => g.code === code))
+    .filter((g): g is (typeof CATEGORY_GROUPS)[number] => Boolean(g))
+    .map((group) => {
+      const byMien = { Bac: 0, Trung: 0, Nam: 0 } as Record<RegionCode, number>;
+      for (const raw of matrixRaw) {
+        if ((group.categories as readonly string[]).includes(raw.category)) {
+          for (const code of REGION_CODES) byMien[code] += raw.byMien[code];
+        }
+      }
+      return { code: group.code, byMien, places: byMien.Bac + byMien.Trung + byMien.Nam };
+    })
+;
+  const matrixHasData = matrixCategories.some((cat) => cat.places > 0);
   const matrixColTotal = (code: RegionCode) =>
     matrixCategories.reduce((sum, cat) => sum + cat.byMien[code], 0);
   const matrixShare = (cat: (typeof matrixCategories)[number], code: RegionCode) =>
     matrixColTotal(code) > 0 ? (cat.byMien[code] / matrixColTotal(code)) * 100 : 0;
+  const matrixMaxCount = Math.max(0, ...matrixCategories.flatMap((cat) => REGION_CODES.map((c) => cat.byMien[c])));
 
   const pinnedPoint = periodParam
     ? (points.find((point) => point.period === periodParam) ?? null)
@@ -596,100 +616,108 @@ export async function NetworkExplorerV2({
           )}
         </div></Reveal>
 
-        {/* Region matrix (partner data removed per tran 2026-12-18) */}
+        {/* Region matrix: 6 Figma groups x 3 regions, share/count toggle */}
         <Reveal className="mt-16"><div>
           <div id="matrix" className="mt-16 min-w-0 scroll-mt-40">
             {heading2(t("v2.exMatrixA"), t("v2.exMatrixB"))}
-            {matrixData && (
-              <p className="mt-2 mb-0 text-sm text-[var(--v2-muted)]">
-                {t("v2.exMatrixSub")} ·{" "}
-                {t("v2.matrixCaption", { date: formatBeDate(matrixData.date, locale) })}
-              </p>
-            )}
             {(region || provinceCode) && (
-              <p className="mt-1 mb-0 text-sm text-[var(--v2-muted)]">{t("v2.matrixException")}</p>
+              <p className="mt-2 mb-0 text-sm text-[var(--v2-muted)]">{t("v2.matrixException")}</p>
             )}
-            {matrixCategories.length > 0 ? (
+            {matrixHasData ? (
               <div className="mt-6 overflow-x-auto rounded-[24px] bg-[#f7f7f7] p-5 md:p-8">
-                <table className="w-full min-w-[440px] border-separate border-spacing-1 text-sm">
+                <div className="flex min-w-[560px] flex-wrap items-center justify-between gap-3">
+                  <p className="m-0 text-sm text-[var(--v2-muted)]">
+                    {t("v2.exMatrixSub")}
+                    {matrixData && <> · {t("v2.matrixCaption", { date: formatBeDate(matrixData.date, locale) })}</>}
+                  </p>
+                  <div className="flex items-center gap-1 rounded-full border border-[var(--v2-control-border)] bg-white p-1" role="group" aria-label={t("v2.exMatrixView")}>
+                    {(["share", "count"] as const).map((view) => (
+                      <a
+                        key={view}
+                        href={`${href({ mv: view === "count" ? "count" : null })}#matrix`}
+                        aria-current={matrixView === view ? "true" : undefined}
+                        className={cn(
+                          "inline-flex h-9 items-center rounded-full px-4 text-sm font-medium whitespace-nowrap no-underline transition-colors",
+                          matrixView === view
+                            ? "bg-[var(--v2-region-card)] font-bold text-[var(--accent)]"
+                            : "text-[var(--v2-muted)] hover:text-[var(--v2-ink)]"
+                        )}
+                      >
+                        {view === "share" ? t("v2.exMatrixShare") : t("v2.exMatrixCount")}
+                      </a>
+                    ))}
+                  </div>
+                </div>
+                <table className="mt-4 w-full min-w-[560px] border-separate border-spacing-1 text-sm">
                   <thead>
-                    <tr className="text-left text-[var(--v2-muted)]">
-                      <th className="py-1 pr-2 font-bold">{t("common.category")}</th>
+                    <tr className="text-[var(--v2-muted)]">
+                      <th className="py-2 pr-2 text-left font-medium">{t("v2.exMatrixGroup")}</th>
                       {REGION_CODES.map((code) => (
-                        <th key={code} className="px-1 py-1 text-right font-bold">
-                          <span className={cn("inline-flex min-h-11 items-center rounded-lg px-2", region === code ? "text-[var(--accent)] underline" : "text-[var(--v2-muted)]")}>
+                        <th key={code} className="px-1 py-2 text-center font-medium">
+                          <span className={cn(region === code && "font-bold text-[var(--accent)] underline")}>
                             {regionLabel(code)}
                           </span>
                         </th>
                       ))}
-                      <th className="py-1 pl-2 text-right font-bold">{t("explorer.matrixTotal")}</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {matrixCategories.map((cat) => {
-                      return (
-                        <tr key={cat.category}>
-                          <td className="max-w-[180px] py-1 pr-2 font-bold">
-                            <span className="inline-flex min-h-11 items-center rounded-lg px-1 text-[var(--v2-ink)]">{cat.category}</span>
-                          </td>
-                          {REGION_CODES.map((code) => {
-                            const cellSelected = region === code;
-                            const share = matrixShare(cat, code);
-                            return (
-                              <td key={code} className="p-0">
-                                <div
-                                  aria-label={t("v2.click.matrixCellAria", {
-                                    category: cat.category,
-                                    region: regionLabel(code),
-                                    places: formatInt(cat.byMien[code], locale),
-                                    pct: formatPct(share, locale, 0),
-                                  })}
-                                  title={`${cat.category} · ${regionLabel(code)}: ${formatInt(cat.byMien[code], locale)} ${t("common.places")} (${formatPct(share, locale)})`}
-                                  className={cn(
-                                    "aw-num flex min-h-11 flex-col items-center justify-center rounded-lg px-2 py-2 font-medium no-underline transition-[colors,box-shadow] duration-[450ms] hover:shadow-[inset_0_0_0_2px_var(--v2-ink)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent)]",
-                                    cellSelected && "shadow-[inset_0_0_0_3px_var(--v2-ink)]"
-                                  )}
-                                  style={{
-                                    backgroundColor: `color-mix(in srgb, ${seqColorV2(share, 40)} 82%, transparent)`,
-                                    color: seqTextColorV2(share, 40),
-                                  }}
-                                >
-                                  <AnimatedNumber value={share} format="pct0" locale={locale} duration={450} />
-                                  <span className="text-[11px] leading-4 font-medium opacity-85">
-                                    {formatInt(cat.byMien[code], locale)}
-                                  </span>
-                                </div>
-                              </td>
-                            );
-                          })}
-                          <td className="aw-num py-2 pl-2 text-right font-extrabold">
-                            {matrixCategories.reduce((sum, c) => sum + c.places, 0) > 0 ? (
-                              <AnimatedNumber
-                                value={(cat.places / matrixCategories.reduce((sum, c) => sum + c.places, 0)) * 100}
-                                format="pct0"
-                                locale={locale}
-                                duration={450}
-                              />
-                            ) : (
-                              "—"
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                    <tr className="font-extrabold">
-                      <td className="py-2 pr-2">{t("v2.exMatrixTotalShare")}</td>
+                    {matrixCategories.map((cat) => (
+                      <tr key={cat.code}>
+                        <td className="w-[22%] py-1 pr-2 font-medium whitespace-nowrap text-[var(--v2-ink)]">
+                          {t(`v2.categoryGroups.${cat.code}`)}
+                        </td>
+                        {REGION_CODES.map((code) => {
+                          const share = matrixShare(cat, code);
+                          const count = cat.byMien[code];
+                          const metric = matrixView === "share" ? share : count;
+                          const metricMax = matrixView === "share" ? 40 : matrixMaxCount;
+                          return (
+                            <td key={code} className="p-0">
+                              <div
+                                aria-label={t("v2.click.matrixCellAria", {
+                                  category: t(`v2.categoryGroups.${cat.code}`),
+                                  region: regionLabel(code),
+                                  places: formatInt(count, locale),
+                                  pct: formatPct(share, locale),
+                                })}
+                                title={`${t(`v2.categoryGroups.${cat.code}`)} · ${regionLabel(code)}: ${formatInt(count, locale)} ${t("common.places")} (${formatPct(share, locale)})`}
+                                className={cn(
+                                  "aw-num flex min-h-11 items-center justify-center rounded-lg px-2 py-2 text-center font-medium transition-[colors,box-shadow] duration-[450ms]",
+                                  region === code && "shadow-[inset_0_0_0_2px_var(--v2-ink)]"
+                                )}
+                                style={{
+                                  backgroundColor: `color-mix(in srgb, ${seqColorV2(metric, metricMax)} 82%, transparent)`,
+                                  color: seqTextColorV2(metric, metricMax),
+                                }}
+                              >
+                                {matrixView === "share" ? (
+                                  <AnimatedNumber value={share} format="pct1" locale={locale} duration={450} />
+                                ) : (
+                                  <AnimatedNumber value={count} format="int" locale={locale} duration={450} />
+                                )}
+                              </div>
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    ))}
+                    <tr className="font-bold">
+                      <td className="py-3 pr-2">
+                        {matrixView === "share" ? t("v2.exMatrixTotalShare") : t("v2.exMatrixTotalPlaces")}
+                      </td>
                       {REGION_CODES.map((code) => (
-                        <td key={code} className="aw-num px-2 py-2 text-right">
-                          {formatPct(100, locale, 0)}
+                        <td key={code} className="aw-num px-2 py-3 text-center">
+                          {matrixView === "share"
+                            ? formatPct(100, locale, 0)
+                            : formatInt(matrixColTotal(code), locale)}
                         </td>
                       ))}
-                      <td className="aw-num py-2 pl-2 text-right">{formatPct(100, locale, 0)}</td>
                     </tr>
                   </tbody>
                 </table>
-                <p className="mt-3 mb-0 flex items-center gap-2 text-sm text-[var(--v2-muted)]">
-                  <span>{t("v2.exShareLow")}</span>
+                <p className="mt-2 mb-0 flex min-w-[560px] items-center gap-2 text-sm text-[var(--v2-muted)]">
+                  <span>{matrixView === "share" ? t("v2.exShareLow") : t("v2.exCountLow")}</span>
                   {[0.15, 0.35, 0.55, 0.75, 1].map((f) => (
                     <span key={f} aria-hidden="true" className="h-2.5 w-6 rounded-sm" style={{ backgroundColor: seqColorV2(f * 40, 40) }} />
                   ))}
