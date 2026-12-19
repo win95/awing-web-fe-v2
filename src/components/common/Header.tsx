@@ -286,7 +286,7 @@ export function Header({ locale = "vi", market = "VN", authTier = "guest", authE
     <>
       <header
         ref={headerRef}
-        className="sticky top-0 z-40 border-b border-[var(--header-border)] bg-[var(--header-bg)] text-[var(--ink)]"
+        className="sticky top-0 z-50 border-b border-[var(--header-border)] bg-[var(--header-bg)] text-[var(--ink)]"
       >
         {/* Main Header Bar */}
         <div className="aw-container flex h-[56px] items-center gap-3 xl:h-[72px]">
