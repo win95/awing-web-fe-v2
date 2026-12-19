@@ -68,6 +68,9 @@ export interface PartnersTop {
   window_days: number;
   as_of: string;
   partners: PartnerRow[];
+  // BE totals beyond the top list (optional until BE ships them).
+  total?: number | null;
+  total_in_category?: number | null;
 }
 
 export interface TimeseriesPoint {

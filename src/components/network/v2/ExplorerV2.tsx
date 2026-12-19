@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Section } from "@/components/ui/Section";
+import { Logo } from "@/components/brand/Logo";
 import { LeadCtaButton } from "@/components/lead/v2/LeadDialogV2";
 import { CopyLinkButton, DataPopover, PopoverLeadButton } from "./interactions";
 import { V2Empty, V2Pill, V2Tabs } from "./parts";
@@ -154,17 +155,29 @@ export async function NetworkExplorerV2({
     granularity === "month" ? period : formatBeDateShort(period);
 
   const categoryData = places ? aggregateCategories(places.rows) : null;
-  const scopedCategories = categoryData
-    ? categoryData.categories
-        .map((cat) => ({ ...cat, scoped: region ? cat.byMien[region] : cat.places }))
-        .filter((cat) => cat.scoped > 0)
-        .sort((a, b) => b.scoped - a.scoped)
-    : [];
+  // Category cards are the 6 Figma location groups (like the matrix),
+  // aggregated from raw ACM categories; share denominator is the 6-group sum.
+  const scopedCategories = CATEGORY_GROUPS.map((group) => {
+    const byMien = { Bac: 0, Trung: 0, Nam: 0 } as Record<RegionCode, number>;
+    for (const raw of categoryData?.categories ?? []) {
+      if ((group.categories as readonly string[]).includes(raw.category)) {
+        for (const code of REGION_CODES) byMien[code] += raw.byMien[code];
+      }
+    }
+    const groupPlaces = byMien.Bac + byMien.Trung + byMien.Nam;
+    return { code: group.code, byMien, places: groupPlaces, scoped: region ? byMien[region] : groupPlaces };
+  }).sort((a, b) => b.scoped - a.scoped);
   const classifiedScoped = scopedCategories.reduce((sum, cat) => sum + cat.scoped, 0);
+  const groupedRawCategories = new Set<string>(CATEGORY_GROUPS.flatMap((group) => [...group.categories]));
   const unclassifiedScoped = places
     ? places.rows
-        .filter((row) => !row.business_category && row.mien === (region ? REGION_MIEN[region] : row.mien))
-        .reduce((sum, row) => sum + (region || row.mien ? row.places : 0), 0)
+        .filter(
+          (row) =>
+            row.mien &&
+            (!region || row.mien === REGION_MIEN[region]) &&
+            !(row.business_category && groupedRawCategories.has(row.business_category))
+        )
+        .reduce((sum, row) => sum + row.places, 0)
     : 0;
   const matrixData = placesMatrix ?? places;
   // Matrix rows are the 6 Figma location groups (image order), aggregated
@@ -295,7 +308,7 @@ export async function NetworkExplorerV2({
 
           {points.length > 0 ? (
             <>
-              <div className="mt-8 rounded-[24px] bg-[#f7f7f7] p-5 md:p-8">
+              <div className="mt-8 rounded-[24px] border border-[var(--v2-control-border)] bg-[#f7f7f7] p-5 md:p-8">
               <div className="grid grid-cols-2 md:grid-cols-3">
                 <DataPopover
                   title={t("v2.exTotalReach")}
@@ -569,19 +582,20 @@ export async function NetworkExplorerV2({
               {formatBeDate(places.date, locale)}
             </p>
           )}
-          {scopedCategories.length > 0 ? (
+          {classifiedScoped > 0 ? (
             <>
               <FlipList className="mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {scopedCategories.slice(0, 6).map((cat, index) => {
-                  const image = categoryImage(cat.category);
+                {scopedCategories.map((cat, index) => {
+                  const label = t(`v2.categoryGroups.${cat.code}`);
+                  const image = categoryImage(cat.code);
                   const share = classifiedScoped > 0 ? (cat.scoped / classifiedScoped) * 100 : 0;
                   return (
                     <DataPopover
-                      key={cat.category}
-                      dataFlipKey={cat.category}
-                      title={cat.category}
+                      key={cat.code}
+                      dataFlipKey={cat.code}
+                      title={label}
                       closeLabel={t("v2.click.close")}
-                      ariaLabel={t("v2.click.categoryCardAria", { category: cat.category })}
+                      ariaLabel={t("v2.click.categoryCardAria", { category: label })}
                       wrapperClassName="relative isolate min-w-0"
                       triggerClassName="relative flex h-full w-full flex-col overflow-hidden rounded-[24px] border border-[var(--v2-border)] bg-white text-left text-[var(--v2-ink)] transition-shadow duration-500 hover:shadow-[inset_0_0_0_2px_var(--accent)]"
                       trigger={<>
@@ -595,7 +609,7 @@ export async function NetworkExplorerV2({
                         </>
                       )}
                       <p className={cn("m-0 flex items-start justify-between gap-2 text-lg leading-6 font-medium", image ? "absolute top-24 right-5 left-5 text-white" : "px-5 pt-5")}>
-{cat.category}
+{label}
                       </p>
                       <div className="flex flex-1 flex-col px-5 py-5">
                         <p className="aw-num m-0 text-[36px] leading-none font-medium text-[var(--accent)]">
@@ -611,16 +625,16 @@ export async function NetworkExplorerV2({
                         </span>
                         <p className="aw-num mt-4 mb-0 text-sm">
                           <span className="block text-[var(--v2-muted)]">{t("common.places")}</span>
-                          <span className="text-lg font-bold"><AnimatedNumber value={cat.scoped} locale={locale} delay={index * 35} /></span>
+                          <span className="text-2xl font-medium"><AnimatedNumber value={cat.scoped} locale={locale} delay={index * 35} /></span>
                         </p>
                         <span className="mt-4 flex items-center justify-between rounded-full border border-[var(--v2-border)] px-4 py-2.5 text-sm font-medium text-[var(--accent)]">
                           {t("v2.categoryInfo")}
-                          <Info className="h-4 w-4" aria-hidden="true" />
+                          <Lock className="h-4 w-4" aria-hidden="true" />
                         </span>
                       </div>
                       </>}
                     >
-                      <h3 className="m-0 pr-10 text-lg font-bold text-[var(--v2-ink)]">{cat.category}</h3>
+                      <h3 className="m-0 pr-10 text-lg font-bold text-[var(--v2-ink)]">{label}</h3>
                       <p className="mt-1 mb-0 text-sm text-[var(--v2-muted)]">{scopeLabel} · {timeframeLabel}</p>
                       <dl className="mt-4 space-y-2 text-sm">
                         <div className="flex items-baseline justify-between gap-4">
@@ -639,7 +653,7 @@ export async function NetworkExplorerV2({
                         ))}
                       </dl>
                       <div className="mt-4">
-                        <LeadCtaButton source={leadSource("network-v2-category", { category: cat.category, scope: scopeLabel, timeframe: `${timeframe}m` })} label={t("v2.exCatCtaButton")} />
+                        <LeadCtaButton source={leadSource("network-v2-category", { category: cat.code, scope: scopeLabel, timeframe: `${timeframe}m` })} label={t("v2.exCatCtaButton")} />
                       </div>
                     </DataPopover>
                   );
@@ -672,13 +686,13 @@ export async function NetworkExplorerV2({
               <p className="mt-2 mb-0 text-sm text-[var(--v2-muted)]">{t("v2.matrixException")}</p>
             )}
             {matrixHasData ? (
-              <div className="mt-6 overflow-x-auto rounded-[24px] bg-[#f7f7f7] p-5 md:p-8">
+              <div className="mt-6 overflow-x-auto rounded-[24px] border border-[var(--v2-control-border)] bg-[#f7f7f7] p-5 md:p-8">
                 <div className="flex min-w-[560px] flex-wrap items-center justify-between gap-3">
                   <p className="m-0 text-sm text-[var(--v2-muted)]">
                     {t("v2.exMatrixSub")}
                     {matrixData && <> · {t("v2.matrixCaption", { date: formatBeDate(matrixData.date, locale) })}</>}
                   </p>
-                  <div className="flex items-center gap-1 rounded-full border border-[var(--v2-control-border)] bg-white p-1" role="group" aria-label={t("v2.exMatrixView")}>
+                  <div className="flex items-center gap-1 rounded-full bg-[#f0f0f0] p-1" role="group" aria-label={t("v2.exMatrixView")}>
                     {(["share", "count"] as const).map((view) => (
                       <a
                         key={view}
@@ -687,7 +701,7 @@ export async function NetworkExplorerV2({
                         className={cn(
                           "inline-flex h-9 items-center rounded-full px-4 text-sm font-medium whitespace-nowrap no-underline transition-colors",
                           matrixView === view
-                            ? "bg-[var(--v2-region-card)] font-bold text-[var(--accent)]"
+                            ? "bg-white font-medium text-[var(--accent)]"
                             : "text-[var(--v2-muted)] hover:text-[var(--v2-ink)]"
                         )}
                       >
@@ -778,20 +792,23 @@ export async function NetworkExplorerV2({
           </div>
         </div></Reveal>
 
-        {/* Explore CTA Band (Figma) */}
-        <Reveal className="mt-16"><div className="relative isolate overflow-hidden rounded-[24px] bg-[linear-gradient(100deg,#b74544_0%,var(--accent)_45%,#9d2724_100%)] px-6 py-12 text-white md:px-12">
-          {/* eslint-disable-next-line @next/next/no-img-element -- decorative A pattern asset */}
-          <img src="/assets/brand/a-pattern.svg" alt="" aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 h-full w-64 object-cover opacity-25" />
-          <div className="relative md:ml-64">
-            <p className="m-0 text-xl font-extrabold tracking-wide">AWING</p>
+      </Section>
+
+      {/* Explore CTA Band (Figma): full-width, outside the Section container */}
+      <Reveal><div className="relative isolate overflow-hidden bg-[linear-gradient(100deg,#b74544_0%,var(--accent)_45%,#9d2724_100%)] py-12 text-white">
+        {/* eslint-disable-next-line @next/next/no-img-element -- decorative A pattern asset */}
+        <img src="/assets/brand/a-pattern.svg" alt="" aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 h-full w-64 object-cover" />
+        <div className="aw-container relative">
+          <div className="md:ml-64">
+            <Logo variant="wordmark" tone="white" width={112} />
             <h2 className="mt-3 mb-0 max-w-2xl text-[32px] leading-tight font-medium tracking-tight md:text-[44px]">{t("v2.exCtaTitle")}</h2>
             <p className="mt-3 mb-0 max-w-xl text-base text-white/85">{t("v2.exCtaSub")}</p>
             <div className="mt-6">
               <LeadCtaButton source={leadSource("network-v2-explorer", { scope: fullScopeLabel, region: region ?? undefined, province: provinceCode ?? undefined, timeframe: `${timeframe}m` })} label={t("v2.ctaLead")} variant="light" />
             </div>
           </div>
-        </div></Reveal>
-      </Section>
+        </div>
+      </div></Reveal>
       </MotionScope>
     </main>
   );

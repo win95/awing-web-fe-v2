@@ -362,7 +362,7 @@ export function Header({ locale = "vi", market = "VN", authTier = "guest", authE
           </nav>
 
           {/* Right Tools */}
-          <div className="ml-auto flex shrink-0 items-center gap-1.5">
+          <div className="ml-auto flex shrink-0 items-center gap-3">
             {/* Search Overlay Trigger */}
             <button
               type="button"
@@ -376,13 +376,13 @@ export function Header({ locale = "vi", market = "VN", authTier = "guest", authE
               <Search className="h-5 w-5" aria-hidden="true" />
             </button>
 
-            {/* Language Switcher EN | VI */}
+            {/* Language Switcher VI | EN */}
             <div
               role="group"
               aria-label={isVi ? "Ngôn ngữ" : "Language"}
-              className="hidden rounded-full bg-[var(--surface-subtle)] p-0.5 ring-1 ring-[var(--border)] ring-inset xl:inline-flex"
+              className="hidden rounded-full bg-white p-0.5 ring-1 ring-[var(--v2-control-border)] ring-inset xl:inline-flex"
             >
-              {(["en", "vi"] as const).map((code) => {
+              {(["vi", "en"] as const).map((code) => {
                 const selected = locale === code;
                 return (
                   <button
@@ -391,10 +391,10 @@ export function Header({ locale = "vi", market = "VN", authTier = "guest", authE
                     aria-pressed={selected}
                     onClick={() => switchLocale(code)}
                     className={cn(
-                      "min-h-[32px] min-w-[34px] cursor-pointer rounded-full px-2 text-xs font-bold uppercase transition-colors",
+                      "min-h-[32px] min-w-[34px] cursor-pointer rounded-full px-2 text-xs font-medium uppercase transition-colors",
                       selected
-                        ? "bg-[var(--surface)] text-[var(--ink)] shadow-sm ring-1 ring-[var(--border-strong)]"
-                        : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                        ? "bg-[var(--ink)] text-white"
+                        : "text-[var(--ink)]"
                     )}
                   >
                     {code.toUpperCase()}
@@ -407,20 +407,21 @@ export function Header({ locale = "vi", market = "VN", authTier = "guest", authE
             <div className="relative hidden xl:block">
               <button
                 type="button"
+                aria-label={authTier === "account" && authEmail ? authEmail : isVi ? "Tài khoản" : "Your Account"}
                 aria-expanded={accountOpen}
                 onClick={() => {
                   setOpenMega(null);
                   setPlatformOpen(false);
                   setAccountOpen((prev) => !prev);
                 }}
-                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full px-2 text-sm font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-subtle)]"
+                className="inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--v2-control-border)] px-4 text-sm font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-subtle)]"
               >
                 <User className="h-4 w-4" aria-hidden="true" />
                 <span className="hidden max-w-40 truncate min-[1600px]:inline">{authTier === "account" && authEmail ? authEmail : isVi ? "Tài khoản" : "Your Account"}</span>
                 <ChevronDown
                   aria-hidden="true"
                   className={cn(
-                    "h-3.5 w-3.5 text-[var(--ink-muted)] transition-transform duration-150",
+                    "h-3.5 w-3.5 text-[var(--ink)] transition-transform duration-150",
                     accountOpen && "rotate-180"
                   )}
                 />
@@ -484,13 +485,13 @@ export function Header({ locale = "vi", market = "VN", authTier = "guest", authE
                   setAccountOpen(false);
                   setPlatformOpen((prev) => !prev);
                 }}
-                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border-2 border-[var(--border-strong)] px-3 text-sm font-bold whitespace-nowrap text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
+                className="inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--v2-control-border)] px-5 text-sm font-medium whitespace-nowrap text-[var(--ink)] transition-colors hover:border-[var(--ink)]"
               >
                 <span>AWING Platform</span>
                 <ChevronDown
                   aria-hidden="true"
                   className={cn(
-                    "h-3.5 w-3.5 text-[var(--ink-muted)] transition-transform duration-150",
+                    "h-3.5 w-3.5 text-[var(--ink)] transition-transform duration-150",
                     platformOpen && "rotate-180"
                   )}
                 />
@@ -719,17 +720,18 @@ export function Header({ locale = "vi", market = "VN", authTier = "guest", authE
               <div className="grid grid-cols-1 gap-2">
                 <button
                   type="button"
+                  aria-label={authTier === "account" ? (isVi ? "Đăng xuất" : "Log out") : isVi ? "Đăng nhập" : "Log in"}
                   onClick={() => { if (authTier === "account") { void logout(); } else { closeAllMenus(); setLoginOpen(true); } }}
-                  className="flex h-12 cursor-pointer items-center justify-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--ink)]"
+                  className="flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-[var(--v2-control-border)] bg-[var(--surface)] px-4 text-sm font-semibold text-[var(--ink)]"
                 >
                   <User className="h-4 w-4" />
                   <span>{authTier === "account" ? (isVi ? "Đăng xuất" : "Log out") : isVi ? "Đăng nhập" : "Log in"}</span>
                 </button>
               </div>
 
-              <div className="flex items-center gap-2">
-                <div className="inline-flex h-11 rounded-full border border-[var(--border)] bg-[var(--surface)] p-0.5">
-                  {(["en", "vi"] as const).map((code) => {
+              <div className="flex items-center gap-3">
+                <div role="group" aria-label={isVi ? "Ngôn ngữ" : "Language"} className="inline-flex h-11 rounded-full bg-white p-0.5 ring-1 ring-[var(--v2-control-border)] ring-inset">
+                  {(["vi", "en"] as const).map((code) => {
                     const selected = locale === code;
                     return (
                       <button
@@ -738,10 +740,10 @@ export function Header({ locale = "vi", market = "VN", authTier = "guest", authE
                         aria-pressed={selected}
                         onClick={() => switchLocale(code)}
                         className={cn(
-                          "cursor-pointer rounded-full px-3.5 text-xs font-bold uppercase",
+                          "cursor-pointer rounded-full px-3.5 text-xs font-medium uppercase",
                           selected
-                            ? "bg-[var(--ink)] text-[var(--surface)]"
-                            : "text-[var(--ink-muted)]"
+                            ? "bg-[var(--ink)] text-white"
+                            : "text-[var(--ink)]"
                         )}
                       >
                         {code.toUpperCase()}
@@ -754,7 +756,7 @@ export function Header({ locale = "vi", market = "VN", authTier = "guest", authE
                   onClick={closeAllMenus}
                   className={buttonVariants({
                     variant: "secondary",
-                    className: "flex-1 justify-center text-sm",
+                    className: "h-11 flex-1 justify-center border-[var(--v2-control-border)] px-5 text-sm font-medium text-[var(--ink)] hover:border-[var(--ink)] hover:text-[var(--ink)]",
                   })}
                 >
                   <span>AWING Platform</span>

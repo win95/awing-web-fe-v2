@@ -304,7 +304,7 @@ export function SlideIndicator({
           className={cn(
             "pointer-events-none absolute top-0 left-0",
             variant === "pill"
-              ? "rounded-full bg-[var(--accent)]"
+              ? "rounded-full bg-[var(--v2-ink)]"
               : "bg-[var(--accent)]"
           )}
           style={{

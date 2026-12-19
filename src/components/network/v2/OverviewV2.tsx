@@ -1,12 +1,13 @@
 import React from "react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { ArrowUpRight, Eye, Info, Sparkles } from "lucide-react";
+import { ArrowUpRight, Eye, Info, MousePointerClick, X } from "lucide-react";
 import { Section } from "@/components/ui/Section";
 import { LeadCtaButton } from "@/components/lead/v2/LeadDialogV2";
 import { CopyLinkButton, DataPopover, PartnerPanel } from "./interactions";
 import { DotMap, ProvincePicker, Segments, V2Empty, V2Pill, V2Tabs, V2Title } from "./parts";
 import { AnimatedNumber, Crossfade, FlipList, MotionScope, Reveal, SlideIndicator } from "./motion";
+import { BackgroundVideo } from "./BackgroundVideo";
 import type { Locale } from "@/lib/i18n/config";
 import { getPartnersTop, getPlacesByCategoryMien, getProvincesTop, getSnapshot } from "@/lib/network/server";
 import { getAuthState } from "@/lib/auth/session";
@@ -105,6 +106,8 @@ export async function NetworkOverviewV2({
     : provincesTop
       ? { from: formatBeDate(provincesTop.from, locale), to: formatBeDate(provincesTop.to, locale) }
       : null;
+  const periodMonthRaw = (snapshot?.to ?? provincesTop?.to ?? "").slice(0, 7);
+  const periodMonth = /^\d{4}-\d{2}$/.test(periodMonthRaw) ? periodMonthRaw : null;
   const regionLabel = (code: RegionCode) =>
     code === "Bac" ? t("common.north") : code === "Trung" ? t("common.central") : t("common.south");
   const monthLabel = (ym: string) => {
@@ -176,6 +179,9 @@ export async function NetworkOverviewV2({
       : partnersTop;
   const brandPartners = brandPartnersTop?.partners ?? [];
   const brandGroupViews = brandPartners.reduce((sum, x) => sum + x.views, 0);
+  // Real totals when BE sends them; top-list length is only a fallback.
+  const partnersTotal = partnersTop?.total ?? partners.length;
+  const totalInCategory = brandPartnersTop?.total_in_category ?? brandPartners.length;
   const top10 = region
     ? provinces.filter((x) => x.mien === REGION_MIEN[region]).slice(0, 10)
     : provinces.slice(0, 10);
@@ -268,35 +274,11 @@ export async function NetworkOverviewV2({
                   <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
               </div>
-              <div className="grid w-full grid-cols-3 gap-4">
-                {[
-                  { label: t("common.reach"), value: stageSnapshot?.views ?? null, format: "compact" as const, target: "#kpi" },
-                  { label: t("common.places"), value: stageSnapshot?.places ?? null, format: "int" as const, target: "#infrastructure" },
-                  { label: t("common.partners"), value: stageSnapshot?.partners ?? null, format: "int" as const, target: "#brands" },
-                ].map((item, i) => (
-                  <div key={item.label} className="min-w-0">
-                    <a
-                      href={item.target}
-                      className="group block min-h-11 rounded-lg no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
-                    >
-                      <span className="aw-num flex items-center gap-1 text-2xl font-medium break-words text-[var(--v2-ink)] group-hover:text-[var(--accent)]">
-                        {item.value != null ? (
-                          <AnimatedNumber value={item.value} format={item.format} locale={locale} delay={i * 40} />
-                        ) : (
-                          "—"
-                        )}
-                        <ArrowUpRight className="h-4 w-4 shrink-0 text-[var(--accent)] opacity-0 transition-opacity group-hover:opacity-100" aria-hidden="true" />
-                      </span>
-                      <span className="mt-1 block text-sm text-[var(--v2-muted)]">{item.label}</span>
-                    </a>
-                  </div>
-                ))}
-              </div>
             </div>
             <Link
               href={explorerHref()}
               aria-label={t("v2.click.regionCardAria", { region: scopeLabel })}
-              className="group relative flex min-h-[380px] flex-col justify-between overflow-hidden rounded-[24px] bg-[var(--v2-region-art)] p-8 text-[var(--v2-ink)] no-underline transition-shadow hover:shadow-[inset_0_0_0_2px_var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+              className="group relative flex min-h-[380px] flex-col justify-between overflow-hidden rounded-[24px] bg-[var(--v2-region-card)] p-8 text-[var(--v2-ink)] no-underline transition-shadow hover:shadow-[inset_0_0_0_2px_var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
             >
               <span className="absolute top-5 right-5 flex h-11 w-11 items-center justify-center rounded-full bg-[var(--surface)] text-[var(--accent)] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
                 <ArrowUpRight className="h-5 w-5" aria-hidden="true" />
@@ -326,24 +308,42 @@ export async function NetworkOverviewV2({
                   {monthParam ? ` · ${monthLabel(monthParam)}` : ""}
                 </p>
               </div>
-              <div>
-                <p className="m-0 text-sm text-[var(--v2-muted)]">{t("common.provinces")}</p>
-                <p className="aw-num mt-1 mb-0 text-[28px] font-medium">
-                  <AnimatedNumber value={provincesCount} locale={locale} />/{provinces.length > 0 ? provinces.length : "—"}
-                </p>
+              <div className="relative mt-8 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-[var(--v2-border)] pt-6">
+                {[
+                  { label: t("v2.reachCount"), value: stageSnapshot?.views ?? null, format: "compact" as const },
+                  { label: t("overview.avgDay"), value: stageSnapshot ? stageSnapshot.views / 30 : null, format: "compact" as const },
+                  { label: t("common.places"), value: stageSnapshot?.places ?? null, format: "int" as const },
+                ].map((item, i) => (
+                  <div key={item.label} className="min-w-0">
+                    <p className="aw-num m-0 text-2xl font-medium break-words">
+                      {item.value != null ? (
+                        <AnimatedNumber value={item.value} format={item.format} locale={locale} delay={i * 40} />
+                      ) : (
+                        "—"
+                      )}
+                    </p>
+                    <p className="mt-1 mb-0 text-sm text-[var(--v2-muted)]">{item.label}</p>
+                  </div>
+                ))}
+                <div className="min-w-0">
+                  <p className="aw-num m-0 text-2xl font-medium">
+                    <AnimatedNumber value={provincesCount} locale={locale} delay={120} />/{provinces.length > 0 ? provinces.length : (stageSnapshot?.provinces_total ?? "—")}
+                  </p>
+                  <p className="mt-1 mb-0 text-sm text-[var(--v2-muted)]">{t("common.provinces")}</p>
+                </div>
               </div>
             </Link>
             <div className="relative hidden min-h-[380px] overflow-hidden rounded-[24px] bg-[var(--v2-region-art)] lg:block">
               {selectedRegionCode ? (
                 <div key={selectedRegionCode} className="aw-v2-crossfade absolute inset-0">
                   {/* eslint-disable-next-line @next/next/no-img-element -- decorative region art */}
-                  <img src={NETWORK_V2_ASSETS.regionCardBg} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                  <img src={NETWORK_V2_ASSETS.regionCardBg} alt="" className="absolute inset-0 h-full w-full scale-[1.08] object-cover" />
                   {/* eslint-disable-next-line @next/next/no-img-element -- decorative region art */}
-                  <img src={REGION_ART[selectedRegionCode]} alt="" className="absolute inset-x-0 bottom-0 mx-auto h-[92%] w-auto max-w-full object-contain" />
+                  <img src={REGION_ART[selectedRegionCode]} alt="" className="absolute inset-x-0 bottom-0 mx-auto h-[92%] w-auto max-w-full scale-[1.08] object-contain" />
                 </div>
               ) : heroImages.regions ? (
                 // eslint-disable-next-line @next/next/no-img-element -- config-supplied hero photo
-                <img key={region ?? "all"} src={heroImages.regions} alt="" className="aw-v2-crossfade absolute inset-0 h-full w-full object-cover" />
+                <img key={region ?? "all"} src={heroImages.regions} alt="" className="aw-v2-crossfade absolute inset-0 h-full w-full scale-[1.08] object-cover" />
               ) : (
               <DotMap
                 provinces={provinces}
@@ -361,9 +361,9 @@ export async function NetworkOverviewV2({
               {selectedRegionCode ? (
                 <div key={selectedRegionCode} className="aw-v2-crossfade absolute inset-0">
                   {/* eslint-disable-next-line @next/next/no-img-element -- decorative region art */}
-                  <img src={NETWORK_V2_ASSETS.regionCardBg} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                  <img src={NETWORK_V2_ASSETS.regionCardBg} alt="" className="absolute inset-0 h-full w-full scale-[1.08] object-cover" />
                   {/* eslint-disable-next-line @next/next/no-img-element -- decorative region art */}
-                  <img src={REGION_ART[selectedRegionCode]} alt="" className="absolute inset-x-0 bottom-0 mx-auto h-[92%] w-auto max-w-full object-contain" />
+                  <img src={REGION_ART[selectedRegionCode]} alt="" className="absolute inset-x-0 bottom-0 mx-auto h-[92%] w-auto max-w-full scale-[1.08] object-contain" />
                 </div>
               ) : (
                 <picture>
@@ -396,16 +396,14 @@ export async function NetworkOverviewV2({
                   closeLabel={t("v2.click.close")}
                   align={i >= 1 ? "right" : "left"}
                   wrapperClassName="group relative isolate min-w-0 overflow-hidden bg-[var(--surface)]"
-                  triggerClassName="block h-full w-full p-6 text-left transition-[color,box-shadow] duration-500 ease-[cubic-bezier(0.2,0,0,1)] hover:text-white hover:shadow-[inset_0_0_0_2px_var(--v2-ink)] focus-visible:text-white active:text-white md:p-8"
+                  triggerClassName="block h-full w-full p-6 text-left transition-colors duration-500 ease-[cubic-bezier(0.2,0,0,1)] hover:text-white focus-visible:text-white active:text-white md:p-8"
                   trigger={
                     <>
-                      {/* Red gradient + A pattern only as hover/focus/active effect (tran 2026-12-17: static red tile was a Figma error). */}
+                      {/* Flat accent only as hover/focus/active effect (tran 2026-12-17: static red tile was a Figma error). */}
                       <span
                         aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(120deg,#b74544_0%,var(--accent)_48%,#9d2724_100%)] opacity-0 transition-opacity duration-500 ease-[cubic-bezier(0.2,0,0,1)] group-hover:opacity-100 group-has-[:focus-visible]:opacity-100 group-active:opacity-100"
+                        className="pointer-events-none absolute inset-0 -z-10 bg-[var(--accent)] opacity-0 transition-opacity duration-500 ease-[cubic-bezier(0.2,0,0,1)] group-hover:opacity-100 group-has-[:focus-visible]:opacity-100 group-active:opacity-100"
                       />
-                      {/* eslint-disable-next-line @next/next/no-img-element -- decorative A pattern layer */}
-                      <img src="/assets/brand/a-pattern.svg" alt="" aria-hidden="true" className="pointer-events-none absolute -right-6 -bottom-10 -z-10 h-40 w-40 object-cover opacity-0 transition-opacity duration-500 ease-[cubic-bezier(0.2,0,0,1)] group-hover:opacity-30 group-has-[:focus-visible]:opacity-30 group-active:opacity-30" />
                       <span className="flex items-center gap-1.5 text-sm text-[var(--v2-muted)] transition-colors duration-500 ease-[cubic-bezier(0.2,0,0,1)] group-hover:text-white/85 group-has-[:focus-visible]:text-white/85 group-active:text-white/85">
                         {kpi.label}
                         <Info className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -463,12 +461,14 @@ export async function NetworkOverviewV2({
                 {t("v2.kpiAvgDayMinute", { perDay: formatInt(snapshot.per_day, locale), perMinute: formatInt(snapshot.per_minute, locale) })}
               </p>
             )}
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-[24px] bg-[var(--v2-region-card)] px-6 py-7 md:px-10">
-              <div>
+            <div className="relative mt-6 flex flex-wrap items-center justify-between gap-4 overflow-hidden rounded-[24px] bg-[linear-gradient(90deg,#fdf6f5,#f8e9e8_55%,#f3d9d7)] px-6 py-7 md:px-10">
+              {/* eslint-disable-next-line @next/next/no-img-element -- decorative symbol watermark */}
+              <img src={BRAND_ASSETS.symbol.color} alt="" aria-hidden="true" className="pointer-events-none absolute -right-8 -bottom-16 w-56 opacity-[0.06]" />
+              <div className="relative">
                 <p className="m-0 text-xl font-medium">{t("v2.kpiCtaTitle")}</p>
                 <p className="mt-1 mb-0 text-sm text-[var(--v2-muted)]">{t("v2.kpiCtaSub")}</p>
               </div>
-              <LeadCtaButton source={leadSource("network-v2-kpi", { scope: fullScopeLabel, category: categoryParam, month: monthParam })} label={t("v2.kpiCtaLink")} variant="text" />
+              <span className="relative"><LeadCtaButton source={leadSource("network-v2-kpi", { scope: fullScopeLabel, category: categoryParam, month: monthParam })} label={t("v2.kpiCtaLink")} variant="text" /></span>
             </div>
           </>
         ) : (
@@ -480,9 +480,9 @@ export async function NetworkOverviewV2({
       <Section className="py-10 md:py-16">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <V2Title a={t("v2.brandsTitleA")} b={t("v2.brandsTitleB")} />
-          {partners.length > 0 && (
+          {partnersTotal > 0 && (
             <p className="m-0 flex items-baseline gap-2">
-              <span className="aw-num text-[44px] leading-none font-medium"><AnimatedNumber value={partners.length} locale={locale} /></span>
+              <span className="aw-num text-[44px] leading-none font-medium md:text-[56px]"><AnimatedNumber value={partnersTotal} locale={locale} /></span>
               <span className="text-sm text-[var(--v2-muted)]">
                 {t("v2.brandsCount", { groups: pillCategories.length })}
               </span>
@@ -534,7 +534,7 @@ export async function NetworkOverviewV2({
                   <Crossfade changeKey={activeBrand ?? ""}>{activeBrandLabel}</Crossfade>
                 </h3>
                 <p className="m-0 text-right">
-                  <span className="aw-num block text-[44px] leading-none font-medium"><AnimatedNumber value={brandPartners.length} locale={locale} /></span>
+                  <span className="aw-num block text-[48px] leading-none font-medium md:text-[64px]"><AnimatedNumber value={totalInCategory} locale={locale} /></span>
                   <span className="text-sm text-white/80">{t("v2.brandsInGroup")}</span>
                 </p>
               </div>
@@ -637,14 +637,14 @@ explorerHref={explorerHref()}
           <V2Title a={t("v2.mapTitleA")} b={t("v2.mapTitleB")} />
           {periodNote}
         </div>
-        <p className="mt-2 mb-0 text-sm font-bold text-[var(--accent)]">{fullScopeLabel}</p>
+        <p className="mt-3 mb-0 text-base text-[var(--v2-muted)]">{t("v2.mapSubtitle")}</p>
         {provinces.length > 0 ? (
           <Reveal className="mt-10"><div className="rounded-[24px] border border-[var(--v2-border)] p-6 md:p-10">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
                 <h3 className="m-0 text-2xl font-medium">{t("v2.mapCount", { count: provinces.length })}</h3>
                 <p className="mt-2 mb-0 flex items-center gap-2 text-sm text-[var(--v2-muted)]">
-                  <Sparkles className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
+                  <MousePointerClick className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
                   {t("v2.mapHint")}
                 </p>
               </div>
@@ -667,135 +667,148 @@ explorerHref={explorerHref()}
                 ariaLabel={t("common.mapAria")}
                 className="mx-auto block h-auto w-full max-w-[499px]"
               />
-              <div className="relative overflow-hidden rounded-[24px] border border-[var(--v2-border)] bg-[#f5f6f7] p-8 lg:mt-16">
-                <span aria-hidden="true" className="pointer-events-none absolute -right-6 -bottom-24 text-[340px] leading-none font-bold text-[var(--accent)] opacity-[0.07] select-none">A</span>
-                {period && (
-                  <p className="m-0 text-xs text-[var(--v2-muted)]">{t("v2.periodAvg", period)}</p>
-                )}
-                <h3 className="mt-2 mb-0 text-2xl font-medium">
-                  <Crossfade changeKey={selected?.province_code ?? selectedCode ?? "all"}>
-                    {selected
-                      ? provinceLabel(selected.province_name, locale)
-                      : selectedCode
-                        ? scopeLabel
-                        : t("v2.mapNationwide")}
-                  </Crossfade>
-                </h3>
-                <p className="aw-num mt-3 mb-0 text-[56px] leading-none font-medium text-[var(--accent)]">
-                  {totalViews <= 0 ? (
-                    "—"
-                  ) : (
-                    <AnimatedNumber
-                      value={selected ? (selected.views / totalViews) * 100 : 100}
-                      format={selected ? "pct1" : "pct0"}
-                      locale={locale}
-                    />
-                  )}
-                </p>
-                <p className="mt-2 mb-0 text-sm text-[var(--v2-muted)]">
-                  {selected ? t("v2.kpiReach") : t("v2.mapCoverage")}
-                </p>
-                {selected && (
-                  <p className="mt-1 mb-0 text-sm font-bold text-[var(--accent)]">{t("v2.mapInsightSub")}</p>
+              <div
+                className={
+                  selected
+                    ? "relative overflow-hidden rounded-[24px] bg-[linear-gradient(135deg,#80172a,#a62934)] p-8 text-white lg:mt-16"
+                    : "relative overflow-hidden rounded-[24px] border border-[var(--v2-border)] bg-[#f5f6f7] p-8 lg:mt-16"
+                }
+              >
+                {!selected && (
+                  // eslint-disable-next-line @next/next/no-img-element -- decorative symbol watermark
+                  <img src={BRAND_ASSETS.symbol.color} alt="" aria-hidden="true" className="pointer-events-none absolute -right-10 -bottom-14 w-64 opacity-[0.06]" />
                 )}
                 {selected ? (
-                  <>
-                    <dl className="mt-6 grid grid-cols-3 gap-4">
+                  <div className="relative">
+                    <div className="flex items-center gap-2">
+                      <span className="aw-num rounded-full bg-white/15 px-3 py-1 text-xs font-bold tracking-wide text-white uppercase">
+                        {t("overview.selectedRank", { rank: selected.rank })}
+                      </span>
+                      {periodMonth && (
+                        <span className="aw-num rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-white/90">
+                          {monthLabel(periodMonth)}
+                        </span>
+                      )}
+                      <Link
+                        href={`${href({ province: null })}#infrastructure`}
+                        aria-label={t("overview.clearSelection")}
+                        className="ml-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white/80 no-underline transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                      >
+                        <X className="h-5 w-5" aria-hidden="true" />
+                      </Link>
+                    </div>
+                    <h3 className="mt-4 mb-0 text-2xl font-medium">
+                      <Crossfade changeKey={selected.province_code}>
+                        {provinceLabel(selected.province_name, locale)}
+                      </Crossfade>
+                    </h3>
+                    <p className="aw-num mt-3 mb-0 text-[56px] leading-none font-medium">
+                      {totalViews > 0 ? (
+                        <AnimatedNumber value={(selected.views / totalViews) * 100} format="pct1" locale={locale} />
+                      ) : (
+                        "—"
+                      )}
+                    </p>
+                    <p className="mt-2 mb-0 text-sm text-white/80">{t("v2.mapShareNational")}</p>
+                    <p className="aw-num mt-4 mb-0 text-sm text-white/90">
+                      <AnimatedNumber value={selected.views} format="compact" locale={locale} />{" "}
+                      <span className="lowercase">{t("v2.reachCount")}</span>
+                      {" · "}
+                      <AnimatedNumber value={selected.places} locale={locale} />{" "}
+                      <span className="lowercase">{t("common.places")}</span>
+                      {selected.top_categories && selected.top_categories.length > 0
+                        ? ` · ${selected.top_categories[0]}`
+                        : ""}
+                    </p>
+                    <div aria-hidden="true" className="mt-6 border-t border-white/20" />
+                    <div className="mt-6 grid grid-cols-2 gap-4">
                       {[
-                        { label: t("common.reach"), value: selected.views, format: "compact" as const },
-                        { label: t("v2.kpiPlaces"), value: selected.places, format: "int" as const },
+                        { label: t("overview.avgDay"), value: selected.views / 30 },
                         {
-                          label: t("v2.mapPlacesShare"),
-                          value:
-                            provinces.reduce((a, x) => a + x.places, 0) > 0
-                              ? (selected.places / provinces.reduce((a, x) => a + x.places, 0)) * 100
-                              : null,
-                          format: "pct1" as const,
+                          label: t("v2.reachPerPlace"),
+                          value: selected.places > 0 ? selected.views / selected.places : null,
                         },
                       ].map((item, i) => (
                         <div key={item.label} className="min-w-0">
-                          <dd className="aw-num m-0 text-xl font-medium break-words">
+                          <p className="aw-num m-0 text-xl font-medium break-words">
                             {item.value != null ? (
-                              <AnimatedNumber value={item.value} format={item.format} locale={locale} delay={i * 40} />
+                              <AnimatedNumber value={item.value} format="compact" locale={locale} delay={i * 40} />
                             ) : (
                               "—"
                             )}
-                          </dd>
-                          <dt className="mt-1 text-sm text-[var(--v2-muted)]">{item.label}</dt>
+                          </p>
+                          <p className="mt-1 mb-0 text-sm text-white/75">{item.label}</p>
                         </div>
                       ))}
-                    </dl>
-                    <p className="aw-num mt-4 mb-0 text-sm font-bold">
-                      {t("v2.click.provinceRankScoped", { rank: selected.rank, total: provinces.length })}
-                      {" · "}
-                      {t("common.partners")}: <AnimatedNumber value={selected.partners} locale={locale} />
-                    </p>
-                    {selected.top_categories && selected.top_categories.length > 0 && (
-                      <div className="mt-4">
-                        <p className="m-0 text-sm text-[var(--v2-muted)]">{t("v2.click.topCategories")}</p>
-                        <div className="mt-2 flex flex-wrap gap-2">
-                          {selected.top_categories.map((category) => (
-                            <Link
-                              key={category}
-                              href={explorerHref({ province: selected.province_code })}
-                              className="inline-flex min-h-11 items-center rounded-full border border-[var(--v2-control-border)] bg-[var(--surface)] px-4 text-sm font-bold text-[var(--v2-ink)] no-underline hover:border-[var(--accent)] hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
-                            >
-                              {category}
-                            </Link>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </>
-                ) : selectedCode ? (
-                  <div className="mt-4">
-                    <p className="m-0 font-bold">{t("common.emptyTitle")}</p>
-                    <p className="mt-1 mb-0 text-sm text-[var(--v2-muted)]">{t("common.emptyDesc")}</p>
-                  </div>
-                ) : (
-                  <p className="mt-4 mb-0 max-w-md text-[15px] leading-6 text-[var(--v2-muted)]">
-                    {t("v2.mapDesc")}
-                  </p>
-                )}
-                <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2">
-                  <Link
-                    href={explorerHref()}
-                    className="inline-flex min-h-11 items-center text-sm font-bold text-[var(--v2-ink)] no-underline hover:underline"
-                  >
-                    {selected
-                      ? t("v2.mapExploreProvince", { province: provinceLabel(selected.province_name, locale) })
-                      : t("v2.mapExploreAll")}
-                  </Link>
-                  {selected && (
-                    <>
+                    </div>
+                    <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2">
+                      <Link
+                        href={explorerHref({ province: selected.province_code })}
+                        className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-white no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                      >
+                        {t("v2.mapExploreProvince", { province: provinceLabel(selected.province_name, locale) })}
+                        <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                      </Link>
                       <CopyLinkButton
                         href={`${href({ province: selected.province_code })}#infrastructure`}
                         label={t("v2.click.copyLink")}
                         copiedLabel={t("v2.click.copied")}
+                        className="text-white focus-visible:outline-white"
                       />
+                    </div>
+                    <div className="mt-3">
+                      <LeadCtaButton
+                        variant="light"
+                        source={leadSource("network-v2-province", {
+                          province_code: selected.province_code,
+                          province: provinceLabel(selected.province_name, locale),
+                          region: selected.mien,
+                          category: categoryParam,
+                          month: monthParam,
+                        })}
+                        label={t("v2.click.provinceLead", {
+                          province: provinceLabel(selected.province_name, locale),
+                        })}
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="relative">
+                    {period && (
+                      <p className="m-0 text-xs text-[var(--v2-muted)]">{t("v2.periodAvg", period)}</p>
+                    )}
+                    <h3 className="mt-2 mb-0 text-2xl font-medium">
+                      <Crossfade changeKey={selectedCode ?? "all"}>
+                        {selectedCode ? scopeLabel : t("v2.mapNationwide")}
+                      </Crossfade>
+                    </h3>
+                    <p className="aw-num mt-3 mb-0 text-[56px] leading-none font-medium text-[var(--accent)]">
+                      {totalViews > 0 ? (
+                        <AnimatedNumber value={100} format="pct0" locale={locale} />
+                      ) : (
+                        "—"
+                      )}
+                    </p>
+                    <p className="mt-2 mb-0 text-sm text-[var(--v2-muted)]">{t("v2.mapCoverage")}</p>
+                    {selectedCode ? (
+                      <div className="mt-4">
+                        <p className="m-0 font-bold">{t("common.emptyTitle")}</p>
+                        <p className="mt-1 mb-0 text-sm text-[var(--v2-muted)]">{t("common.emptyDesc")}</p>
+                      </div>
+                    ) : (
+                      <p className="mt-4 mb-0 max-w-md text-[15px] leading-6 text-[var(--v2-muted)]">
+                        {t("v2.mapDesc")}
+                      </p>
+                    )}
+                    <div className="mt-7">
                       <Link
-                        href={`${href({ province: null })}#infrastructure`}
-                        className="inline-flex min-h-11 items-center text-sm text-[var(--v2-muted)] no-underline hover:underline"
+                        href={explorerHref()}
+                        className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-[var(--v2-ink)] no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
                       >
-                        {t("overview.clearSelection")}
+                        {t("v2.mapExploreAll")}
+                        <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                       </Link>
-                    </>
-                  )}
-                </div>
-                {selected && (
-                  <div className="mt-3">
-                    <LeadCtaButton
-                      source={leadSource("network-v2-province", {
-                        province_code: selected.province_code,
-                        province: provinceLabel(selected.province_name, locale),
-                        region: selected.mien,
-                        category: categoryParam,
-                        month: monthParam,
-                      })}
-                      label={t("v2.click.provinceLead", {
-                        province: provinceLabel(selected.province_name, locale),
-                      })}
-                    />
+                    </div>
                   </div>
                 )}
               </div>
@@ -908,15 +921,17 @@ explorerHref={explorerHref()}
               ))}
             </FlipList>
             {auth.tier === "guest" && (
-            <div className="mt-8 flex flex-wrap items-center justify-between gap-5 rounded-[24px] bg-[var(--v2-region-card)] px-6 py-8 md:px-10">
-              <div>
+            <div className="relative mt-8 flex flex-wrap items-center justify-between gap-5 overflow-hidden rounded-[24px] bg-[linear-gradient(90deg,#fdf6f5,#f8e9e8_55%,#f3d9d7)] px-6 py-8 md:px-10">
+              {/* eslint-disable-next-line @next/next/no-img-element -- decorative symbol watermark */}
+              <img src={BRAND_ASSETS.symbol.color} alt="" aria-hidden="true" className="pointer-events-none absolute -right-8 -bottom-16 w-56 opacity-[0.06]" />
+              <div className="relative">
                 <p className="m-0 text-xs font-extrabold tracking-[0.14em] text-[var(--accent)]">
                   {t("v2.top10CtaEyebrow")}
                 </p>
                 <p className="mt-2 mb-0 text-2xl font-medium">{t("v2.top10CtaTitle")}</p>
                 <p className="mt-1 mb-0 text-sm text-[var(--v2-muted)]">{t("v2.top10CtaSub")}</p>
               </div>
-              <LeadCtaButton source={leadSource("network-v2-top10", { scope: fullScopeLabel, category: categoryParam, month: monthParam })} label={t("v2.top10CtaButton")} />
+              <span className="relative"><LeadCtaButton source={leadSource("network-v2-top10", { scope: fullScopeLabel, category: categoryParam, month: monthParam })} label={t("v2.top10CtaButton")} /></span>
             </div>
             )}
           </>
@@ -935,21 +950,25 @@ explorerHref={explorerHref()}
         </p>
       </Section>
 
-      {/* CTA Banner — Figma 114:24372: banner photo, light scrim, two-tone headline */}
-      <Section className="pb-14 md:pb-20">
-        <Reveal><div className="relative flex min-h-[420px] flex-col justify-center overflow-hidden rounded-[24px] px-6 py-12 md:min-h-[520px] md:px-16">
-          {/* eslint-disable-next-line @next/next/no-img-element -- Figma banner asset in public/ */}
-          <img src="/assets/network-v2/cta-banner.jpg" alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" />
+      {/* CTA Banner — full-width video, light scrim, text in aw-container */}
+      <Reveal>
+        <section className="relative isolate overflow-hidden">
+          <BackgroundVideo
+            src={NETWORK_V2_ASSETS.video.explorerBackground.src}
+            poster={NETWORK_V2_ASSETS.video.explorerBackground.poster}
+          />
           <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-white/95 via-white/85 via-45% to-transparent to-80%" />
-          <h2 className="relative m-0 max-w-[789px] text-[34px] leading-[1.6] font-normal md:text-[56px]">
-            {t("v2.ctaTitleA")}{" "}
-            <span className="text-[var(--accent)]">{t("v2.ctaTitleB")}</span>
-          </h2>
-          <div className="relative mt-5">
-            <LeadCtaButton source={leadSource("network-v2-cta", { scope: fullScopeLabel, category: categoryParam, month: monthParam })} label={t("v2.ctaLead")} />
+          <div className="aw-container relative flex min-h-[420px] flex-col justify-center py-12 md:min-h-[520px]">
+            <h2 className="m-0 max-w-[789px] text-[34px] leading-[1.6] font-normal md:text-[56px]">
+              {t("v2.ctaTitleA")}{" "}
+              <span className="text-[var(--accent)]">{t("v2.ctaTitleB")}</span>
+            </h2>
+            <div className="mt-5">
+              <LeadCtaButton source={leadSource("network-v2-cta", { scope: fullScopeLabel, category: categoryParam, month: monthParam })} label={t("v2.ctaLead")} />
+            </div>
           </div>
-        </div></Reveal>
-      </Section>
+        </section>
+      </Reveal>
       </MotionScope>
     </main>
   );
