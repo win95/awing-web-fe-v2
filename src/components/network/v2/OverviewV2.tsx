@@ -190,51 +190,11 @@ export async function NetworkOverviewV2({
     ? provinces.filter((x) => x.mien === REGION_MIEN[region]).length
     : provinces.length;
 
-  const prevDiff = (current: number | null, prev: number | null) =>
-    current != null && prev != null && prev > 0
-      ? `${formatInt(prev, locale)} (${formatSignedPct(((current - prev) / prev) * 100, locale)})`
-      : null;
   const kpis = snapshot
     ? [
-        {
-          label: t("v2.kpiReach"),
-          value: snapshot.views,
-          format: "compact" as const,
-          suffix: "",
-          definition: t("v2.click.kpiReachDef"),
-          exact: formatInt(snapshot.views, locale),
-          prev:
-            snapshot.growth_pct != null
-              ? formatSignedPct(snapshot.growth_pct, locale)
-              : null,
-          extra: null as string | null,
-          detailHref: explorerHref(undefined, undefined, "#trend"),
-          detailLabel: t("v2.click.kpiDetailTrend"),
-        },
-        {
-          label: t("v2.kpiPlaces"),
-          value: snapshot.places,
-          format: "int" as const,
-          suffix: "+",
-          definition: t("v2.click.kpiPlacesDef"),
-          exact: formatInt(snapshot.places, locale),
-          prev: prevDiff(snapshot.places, snapshot.places_prev),
-          extra: `${t("v2.click.provincesCovered")}: ${snapshot.provinces_covered}/${snapshot.provinces_total}`,
-          detailHref: "#infrastructure",
-          detailLabel: t("v2.click.kpiDetailMap"),
-        },
-        {
-          label: t("v2.kpiPartners"),
-          value: snapshot.partners,
-          format: "int" as const,
-          suffix: "+",
-          definition: t("v2.click.kpiPartnersDef"),
-          exact: snapshot.partners != null ? formatInt(snapshot.partners, locale) : "—",
-          prev: prevDiff(snapshot.partners, snapshot.partners_prev),
-          extra: null,
-          detailHref: "#brands",
-          detailLabel: t("v2.click.kpiDetailBrands"),
-        },
+        { label: t("v2.kpiReach"), value: snapshot.views, format: "compact" as const, suffix: "" },
+        { label: t("v2.kpiPlaces"), value: snapshot.places, format: "int" as const, suffix: "+" },
+        { label: t("v2.kpiPartners"), value: snapshot.partners, format: "int" as const, suffix: "+" },
       ]
     : [];
 
@@ -390,69 +350,13 @@ export async function NetworkOverviewV2({
             <Reveal className="mt-10">
             <div className="grid grid-cols-1 border-t border-[var(--v2-border)] sm:grid-cols-3">
               {kpis.map((kpi, i) => (
-                <DataPopover
-                  key={kpi.label}
-                  title={kpi.label}
-                  closeLabel={t("v2.click.close")}
-                  align={i >= 1 ? "right" : "left"}
-                  wrapperClassName="group relative isolate min-w-0 overflow-hidden bg-[var(--surface)]"
-                  triggerClassName="block h-full w-full p-6 text-left transition-colors duration-500 ease-[cubic-bezier(0.2,0,0,1)] hover:text-white focus-visible:text-white active:text-white md:p-8"
-                  trigger={
-                    <>
-                      {/* Flat accent only as hover/focus/active effect (tran 2026-12-17: static red tile was a Figma error). */}
-                      <span
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 -z-10 bg-[var(--accent)] opacity-0 transition-opacity duration-500 ease-[cubic-bezier(0.2,0,0,1)] group-hover:opacity-100 group-has-[:focus-visible]:opacity-100 group-active:opacity-100"
-                      />
-                      <span className="flex items-center gap-1.5 text-sm text-[var(--v2-muted)] transition-colors duration-500 ease-[cubic-bezier(0.2,0,0,1)] group-hover:text-white/85 group-has-[:focus-visible]:text-white/85 group-active:text-white/85">
-                        {kpi.label}
-                        <Info className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      </span>
-                      <span className="aw-num mt-4 block text-[30px] leading-none font-medium whitespace-nowrap sm:text-[44px]">
-                        {kpi.value != null ? (
-                          <AnimatedNumber value={kpi.value} format={kpi.format} locale={locale} suffix={kpi.suffix} duration={600} delay={i * 40} />
-                        ) : (
-                          "—"
-                        )}
-                      </span>
-                    </>
-                  }
-                >
-                  <h3 className="m-0 pr-10 text-lg font-bold text-[var(--v2-ink)]">{kpi.label}</h3>
-                  <p className="mt-2 mb-0 text-sm leading-6 text-[var(--v2-muted)]">{kpi.definition}</p>
-                  <dl className="mt-4 space-y-2 text-sm">
-                    <div className="flex items-baseline justify-between gap-4">
-                      <dt className="text-[var(--v2-muted)]">{t("v2.click.exactValue")}</dt>
-                      <dd className="aw-num m-0 font-bold text-[var(--v2-ink)]">{kpi.exact}</dd>
-                    </div>
-                    {period && (
-                      <div className="flex items-baseline justify-between gap-4">
-                        <dt className="text-[var(--v2-muted)]">{t("v2.click.period")}</dt>
-                        <dd className="aw-num m-0 font-bold text-[var(--v2-ink)]">
-                          {period.from} – {period.to}
-                        </dd>
-                      </div>
-                    )}
-                    {kpi.prev && (
-                      <div className="flex items-baseline justify-between gap-4">
-                        <dt className="text-[var(--v2-muted)]">
-                          {t("v2.click.prevPeriod")} · {t("common.vsPrev")}
-                        </dt>
-                        <dd className="aw-num m-0 font-bold text-[var(--v2-ink)]">{kpi.prev}</dd>
-                      </div>
-                    )}
-                    {kpi.extra && (
-                      <p className="aw-num m-0 pt-1 font-bold text-[var(--v2-ink)]">{kpi.extra}</p>
-                    )}
-                  </dl>
-                  <a
-                    href={kpi.detailHref}
-                    className="mt-4 inline-flex min-h-11 items-center gap-1 text-sm font-bold text-[var(--accent)] no-underline hover:underline"
-                  >
-                    {kpi.detailLabel}
-                    <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                  </a>
-                </DataPopover>
+                <div key={kpi.label} className="group relative isolate min-w-0 overflow-hidden bg-[var(--surface)] p-6 transition-colors duration-500 ease-[cubic-bezier(0.2,0,0,1)] hover:text-white md:p-8">
+                  <span aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[var(--accent)] opacity-0 transition-opacity duration-500 ease-[cubic-bezier(0.2,0,0,1)] group-hover:opacity-100" />
+                  <span className="flex items-center gap-1.5 text-sm text-[var(--v2-muted)] transition-colors duration-500 ease-[cubic-bezier(0.2,0,0,1)] group-hover:text-white/85">{kpi.label}</span>
+                  <span className="aw-num mt-4 block text-[30px] leading-none font-medium whitespace-nowrap sm:text-[44px]">
+                    {kpi.value != null ? <AnimatedNumber value={kpi.value} format={kpi.format} locale={locale} suffix={kpi.suffix} duration={600} delay={i * 40} /> : "—"}
+                  </span>
+                </div>
               ))}
             </div>
             </Reveal>
